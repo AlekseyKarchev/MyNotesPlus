@@ -1,0 +1,33 @@
+"""All paths and limits in one place. Override with environment variables."""
+import os
+
+
+class Config:
+    BACKEND_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    ROOT_DIR = os.path.dirname(BACKEND_DIR)
+
+    DATA_DIR = os.environ.get("MYNOTES_DATA_DIR", os.path.join(ROOT_DIR, "data"))
+    DB_FILE = os.path.join(DATA_DIR, "notes.db")
+    UPLOAD_DIR = os.path.join(DATA_DIR, "uploads")
+
+    FRONTEND_DIR = os.environ.get("MYNOTES_FRONTEND_DIR", os.path.join(ROOT_DIR, "frontend"))
+    FONT_DIR = os.path.join(BACKEND_DIR, "fonts")          # DejaVu Sans: Latin, Cyrillic, Hebrew (for PDF export)
+    SECRET_FILE = os.path.join(DATA_DIR, "secret.key")         # signs the login cookie, made on the first start
+    SPEC_FILE = os.path.join(BACKEND_DIR, "openapi.yaml")
+
+    MAX_UPLOAD_BYTES = 60 * 1024 * 1024
+    DEFAULT_COLOR = "#378ADD"
+    MAX_FOLDER_DEPTH = 3          # folder / sub-folder / sub-sub-folder
+    PORT = int(os.environ.get("PORT", "5001"))
+    # 0.0.0.0 = reachable from the phone on the same Wi-Fi. 127.0.0.1 = only this computer (use it with Tailscale Serve)
+    HOST = os.environ.get("HOST", "0.0.0.0")
+
+    # --- hosting on the internet (see docs/ALWAYSDATA-GUIDE.md); wsgi.py switches these on ---
+    REQUIRE_LOGIN = os.environ.get("MYNOTES_REQUIRE_LOGIN") == "1"         # refuse to start while there is no administrator
+    HTTPS = os.environ.get("MYNOTES_HTTPS") == "1"                         # the site is served over https: secure cookie
+    BEHIND_PROXY = os.environ.get("MYNOTES_PROXY") == "1"                  # trust X-Forwarded-For / -Proto of the host's proxy
+    SECRET = os.environ.get("MYNOTES_SECRET", "")                          # optional: the cookie key from the environment
+    SESSION_DAYS = 90                                                      # stay logged in on the phone
+    LOGIN_MAX_FAILURES = 5                                                 # wrong passwords for one name in a row ...
+    LOGIN_IP_MAX_FAILURES = 20                                             # ... or this many from one address with any names
+    LOGIN_LOCK_SECONDS = 300                                               # ... then wait this long

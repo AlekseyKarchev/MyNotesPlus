@@ -1,0 +1,11 @@
+/* Loads everything from the server and redraws. */
+import { Api } from './api.js';
+import { store } from './state.js';
+import { render } from './render.js';
+
+export async function load() {
+  const data = await Api.getData();
+  store.types = data.types;
+  store.notes = data.notes;
+  render();
+}

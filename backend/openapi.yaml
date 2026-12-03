@@ -1,0 +1,869 @@
+openapi: 3.0.3
+info:
+  title: MyNotesPlus API
+  version: 1.0.0
+  description: |
+    JSON API behind the MyNotesPlus notes app (one user, data stays local).
+
+    - Folders and sub-folders are both called **types**. `parent_id = null` means a main folder.
+    - Folders can be nested 3 levels deep: folder, sub-folder, sub-sub-folder. Everything inside a folder shares its color.
+    - Names must be unique on the same level (among main folders, or inside one folder). Case is ignored.
+    - Deleting a type deletes its sub-folders, notes and picture files.
+    - Note comments are small HTML (b, i, u, font size). The server removes everything else.
+    - Pictures are checked by their content, not by file name: only JPG, PNG, GIF and WebP are accepted.
+    - There is no login: anyone on the same network can call this API.
+
+    **Accounts.** There are two roles: `admin` (manages accounts and has the page `/admin`) and `user`. Everybody has their OWN folders, notes and
+    pictures: nobody (not even an administrator) can read or change another person's notes; ids of other people answer `404`.
+    The first administrator is made on the command line (`python manage_users.py create-admin NAME`); it takes over the notes
+    made before there were accounts. Other accounts are made by an administrator (`POST /api/users`) and get a **temporary
+    password**: until the person has chosen their own (`POST /api/me/password`) every other API call answers `403` with
+    `{"code": "must_change"}`. With no accounts at all nothing is protected (use only at home).
+
+    With accounts, every address except `/login`, `/api/login`, `/api/session`, the manifest and the icons needs a login: pages
+    redirect to `/login`, the API answers `401`. `POST /api/login` sets a signed cookie (`mynotes_session`, HttpOnly,
+    SameSite=Lax, 90 days). 5 wrong passwords for one name in a row, or 20 from one address, lock that name / address for
+    5 minutes (`429` with `Retry-After`). Switching an account off, resetting or changing its password ends its logins at once.
+
+    Input is checked strictly: ids must be whole numbers, JSON bodies must be objects, text fields must be text. Anything else
+    answers `400` with a message, never `500`. Pictures are verified inside the file (JPG, PNG, GIF, WebP).
+
+    Every error has the same shape: `{"error": "text that can be shown to the user"}`.
+servers:
+  - url: http://localhost:5001
+    description: This computer
+security:
+  - cookieAuth: []
+tags:
+  - name: Auth
+  - name: Users
+  - name: Data
+  - name: Types
+    description: Folders and sub-folders
+  - name: Notes
+  - name: Export
+  - name: Files
+
+paths:
+  /api/login:
+    post:
+      tags: [Auth]
+      summary: Log in with name and password
+      operationId: login
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username: {type: string, description: Not case sensitive}
+                password: {type: string}
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          description: Wrong name or password (the same answer for an unknown name)
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Error"}
+              example: {error: Wrong name or password}
+        "403":
+          description: Right password, but the account is switched off
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Error"}
+        "429":
+          description: Too many wrong tries; try again later
+          headers:
+            Retry-After:
+              schema: {type: integer}
+              description: Seconds to wait
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Error"}
+
+  /api/logout:
+    post:
+      tags: [Auth]
+      summary: Log out (the cookie is cleared)
+      operationId: logout
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+
+  /api/session:
+    get:
+      tags: [Auth]
+      summary: Is a login needed, and who am I?
+      operationId: getSession
+      security: []
+      responses:
+        "200":
+          description: The login state
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [loginRequired, authenticated, user]
+                properties:
+                  loginRequired: {type: boolean, description: false when there are no accounts yet (home mode)}
+                  authenticated: {type: boolean}
+                  user:
+                    allOf: [{$ref: "#/components/schemas/SessionUser"}]
+                    nullable: true
+
+  /api/me/password:
+    post:
+      tags: [Auth]
+      summary: Change my own password
+      operationId: changePassword
+      description: |
+        Needs the current password. Ends the logins on all my other devices, this one stays logged in.
+        Also the only way out of a temporary password.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [current, new]
+              properties:
+                current: {type: string}
+                new: {type: string, minLength: 8, maxLength: 1000, description: Not the same as the name or the old password}
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "429":
+          description: Too many wrong current passwords
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Error"}
+
+  /admin:
+    get:
+      tags: [Users]
+      summary: The users page (HTML), for administrators only
+      operationId: adminPage
+      description: Everybody else (and anybody with a temporary password) is redirected to `/`; a stranger to `/login`.
+      responses:
+        "200":
+          description: The page
+          content:
+            text/html:
+              schema: {type: string}
+        "302":
+          description: Redirect for non-administrators
+
+  /api/users:
+    get:
+      tags: [Users]
+      summary: All accounts (administrators only)
+      operationId: listUsers
+      description: Shows how many folders and notes each account holds, never the notes themselves.
+      responses:
+        "200":
+          description: The accounts
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [users]
+                properties:
+                  users:
+                    type: array
+                    items: {$ref: "#/components/schemas/User"}
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      tags: [Users]
+      summary: Make an account (administrators only)
+      operationId: createUser
+      description: Without `password` a temporary one is made. Either way the person must choose their own at the first login.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username]
+              properties:
+                username: {type: string, pattern: "^[A-Za-z0-9][A-Za-z0-9._-]{1,31}$"}
+                display_name: {type: string, maxLength: 64}
+                role: {type: string, enum: [user, admin], default: user}
+                password: {type: string, minLength: 8, description: Optional}
+      responses:
+        "201":
+          description: Made. The temporary password is shown only here.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [user, temporary_password]
+                properties:
+                  user: {$ref: "#/components/schemas/User"}
+                  temporary_password: {type: string, example: kx7m-p3qd-hw8n}
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          description: The name is already used (any letter case)
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Error"}
+
+  /api/users/{userId}:
+    parameters:
+      - name: userId
+        in: path
+        required: true
+        schema: {type: integer, minimum: 1}
+    patch:
+      tags: [Users]
+      summary: Change the shown name, the role, or switch an account off / on (administrators only)
+      operationId: updateUser
+      description: |
+        You cannot change your own role or switch yourself off, and the last active administrator cannot be removed.
+        Switching off ends that person's logins at once.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              minProperties: 1
+              additionalProperties: false
+              properties:
+                display_name: {type: string, maxLength: 64}
+                role: {type: string, enum: [user, admin]}
+                disabled: {type: boolean}
+      responses:
+        "200":
+          description: The account after the change
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user: {$ref: "#/components/schemas/User"}
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      tags: [Users]
+      summary: Delete an account WITH all its folders, notes and picture files (administrators only)
+      operationId: deleteUser
+      description: Cannot be undone. You cannot delete yourself or the last active administrator.
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: {type: boolean}
+                  pictures_deleted: {type: integer}
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/users/{userId}/reset-password:
+    parameters:
+      - name: userId
+        in: path
+        required: true
+        schema: {type: integer, minimum: 1}
+    post:
+      tags: [Users]
+      summary: Set a new temporary password for an account (administrators only)
+      operationId: resetUserPassword
+      description: |
+        Ends that person's logins at once; they must choose their own password at the next login.
+        Send `password` to choose it yourself; without it one is made. The password is returned once.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                password: {type: string, minLength: 8, maxLength: 1000, description: Optional. Empty or missing = make one}
+      responses:
+        "200":
+          description: The temporary password, shown only here
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  temporary_password: {type: string}
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/data:
+    get:
+      tags: [Data]
+      summary: Everything the UI needs in one call
+      operationId: getData
+      responses:
+        "200":
+          description: All types and all notes (newest note first)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppData"
+
+  /api/types:
+    post:
+      tags: [Types]
+      summary: Create a folder or sub-folder
+      operationId: createType
+      description: With `parent_id` the new type is a sub-folder and takes the parent color (`color` is ignored). Nesting is limited to 3 levels (400 when deeper).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TypeCreate"
+            examples:
+              folder:
+                value: {name: Recipes, color: "#BA7517"}
+              subFolder:
+                value: {name: "2027", parent_id: 1}
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Id"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Duplicate"
+
+  /api/types/{typeId}:
+    parameters:
+      - $ref: "#/components/parameters/TypeId"
+    put:
+      tags: [Types]
+      summary: Rename and/or recolor a type
+      operationId: updateType
+      description: |
+        All fields are optional. Changing a folder color also recolors everything inside it.
+        Send `parent_id` to **move** the folder with everything inside it into another folder
+        (`null` = make it a main folder). A folder cannot go inside itself or one of its own sub-folders,
+        the result may not be deeper than 3 levels, and the name must be free in the new place.
+        A moved folder takes the color of its new main folder.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TypeUpdate"
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Duplicate"
+    delete:
+      tags: [Types]
+      summary: Delete a type with everything inside it (all sub-folders, notes and picture files)
+      operationId: deleteType
+      description: Cannot be undone. The UI asks the user to confirm first.
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/types/{typeId}/copy:
+    parameters:
+      - $ref: "#/components/parameters/TypeId"
+    post:
+      tags: [Types]
+      summary: Copy a folder with everything inside it
+      operationId: copyType
+      description: |
+        Copies the folder, all its sub-folders, all notes and all picture files. The original stays.
+        If the name is taken in the target, the copy is called `Name (copy)`, `Name (copy 2)`...
+        The copy takes the color of the target's main folder. Nesting is limited to 3 levels.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CopyTypeBody"
+      responses:
+        "201":
+          description: Copied
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, notes]
+                properties:
+                  id: {type: integer, description: Id of the new folder}
+                  notes: {type: integer, description: How many notes were copied}
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/notes:
+    post:
+      tags: [Notes]
+      summary: Create a note (with optional pictures)
+      operationId: createNote
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/NoteForm"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Id"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "413":
+          $ref: "#/components/responses/TooLarge"
+
+  /api/notes/{noteId}:
+    parameters:
+      - $ref: "#/components/parameters/NoteId"
+    put:
+      tags: [Notes]
+      summary: Edit a note, remove some pictures, add new ones
+      operationId: updateNote
+      description: All text fields are replaced. Existing pictures stay unless listed in `remove`. Nothing is saved if any field or picture is invalid.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/NoteForm"
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "413":
+          $ref: "#/components/responses/TooLarge"
+    patch:
+      tags: [Notes]
+      summary: Change only some fields of a note
+      operationId: patchNote
+      description: |
+        Send only the fields to change (JSON). Used for inline editing of one field, for example the title.
+        Pictures are not touched. Returns the whole note so the UI can show the cleaned values.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NotePatch"
+            examples:
+              title:
+                value: {title: New title}
+              commentAndLink:
+                value: {comment: "<b>Hi</b>", link: example.com}
+      responses:
+        "200":
+          description: Changed
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, note]
+                properties:
+                  ok: {type: boolean, example: true}
+                  note: {$ref: "#/components/schemas/Note"}
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      tags: [Notes]
+      summary: Delete a note and its picture files
+      operationId: deleteNote
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/notes/{noteId}/copy:
+    parameters:
+      - $ref: "#/components/parameters/NoteId"
+    post:
+      tags: [Notes]
+      summary: Copy a note (with its pictures) into a folder
+      operationId: copyNote
+      description: The original stays. In the same folder the copy is titled `Title (copy)`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CopyNoteBody"
+      responses:
+        "201":
+          description: Copied
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Id"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/export:
+    post:
+      tags: [Export]
+      summary: Export folders to PDF (one PDF, or a zip of PDFs)
+      operationId: exportFolders
+      description: |
+        Makes PDF files from the notes of the chosen folders (title, folder path, date, link, formatted text, pictures;
+        Latin, Cyrillic and Hebrew text, Hebrew right to left).
+
+        - `per_folder`: one PDF per folder with the notes that are directly in it.
+        - `per_note`: one PDF per note.
+        - `single`: one PDF with everything, in folder order, with bookmarks.
+
+        One file comes back as `application/pdf`, several as `application/zip`. Inside the zip the directories mirror the
+        folders and every name starts with its number, so the order of the app is kept when sorted by name
+        (`05_Trip.pdf`, `05_Trip/01_Japan.pdf`...). With `per_note` the notes of a directory come first and its sub-folders
+        continue the numbering. Folders are NOT expanded: send the ids of every folder you want, sub-folders included.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExportBody"
+            example: {folder_ids: [5, 11, 12], mode: per_folder, pictures: true}
+      responses:
+        "200":
+          description: The file (the download name is in Content-Disposition)
+          content:
+            application/pdf:
+              schema: {type: string, format: binary}
+            application/zip:
+              schema: {type: string, format: binary}
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/notes/{noteId}/pdf:
+    parameters:
+      - $ref: "#/components/parameters/NoteId"
+    get:
+      tags: [Export]
+      summary: One note as a PDF file
+      operationId: noteToPdf
+      parameters:
+        - name: pictures
+          in: query
+          required: false
+          schema: {type: string, enum: ["0", "1"], default: "1"}
+          description: "0 = leave the pictures out"
+      responses:
+        "200":
+          description: The PDF
+          content:
+            application/pdf:
+              schema: {type: string, format: binary}
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /uploads/{filename}:
+    get:
+      tags: [Files]
+      summary: A picture file (URLs come from `Note.pictures[].url`)
+      operationId: getPicture
+      parameters:
+        - name: filename
+          in: path
+          required: true
+          schema: {type: string, example: 3f2a9c1e5b7d4c0a8e6f1b2d3c4a5e6f.jpg}
+      responses:
+        "200":
+          description: The image
+          content:
+            image/jpeg: {schema: {type: string, format: binary}}
+            image/png: {schema: {type: string, format: binary}}
+            image/gif: {schema: {type: string, format: binary}}
+            image/webp: {schema: {type: string, format: binary}}
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/openapi.yaml:
+    get:
+      tags: [Files]
+      summary: This API contract
+      operationId: getSpec
+      responses:
+        "200":
+          description: The OpenAPI document
+          content:
+            application/yaml:
+              schema: {type: string}
+
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: mynotes_session
+      description: Set by POST /api/login. Not needed when no password is set.
+  parameters:
+    TypeId:
+      name: typeId
+      in: path
+      required: true
+      schema: {type: integer, minimum: 1}
+    NoteId:
+      name: noteId
+      in: path
+      required: true
+      schema: {type: integer, minimum: 1}
+
+  responses:
+    Ok:
+      description: Done
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [ok]
+            properties:
+              ok: {type: boolean, example: true}
+    Unauthorized:
+      description: A password is set and you are not logged in
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+          example: {error: Login required}
+    Forbidden:
+      description: "Administrators only (or the temporary password must be changed first: code must_change)"
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+          example: {error: Administrators only}
+    BadRequest:
+      description: Missing or invalid input (empty title, unknown folder, bad color, bad link, not a picture)
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+          example: {error: Enter a title}
+    NotFound:
+      description: The folder, note or file does not exist
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+          example: {error: Note not found}
+    Duplicate:
+      description: A folder (or sub-folder of the same parent) already has this name
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+          example: {error: A folder named "Bursa" already exists}
+    TooLarge:
+      description: Upload is bigger than 60 MB in total
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+          example: {error: Files are too big}
+
+  schemas:
+    SessionUser:
+      type: object
+      properties:
+        id: {type: integer}
+        username: {type: string}
+        display_name: {type: string}
+        role: {type: string, enum: [admin, user]}
+        must_change: {type: boolean, description: true while a temporary password is in use}
+    User:
+      type: object
+      properties:
+        id: {type: integer}
+        username: {type: string}
+        display_name: {type: string}
+        role: {type: string, enum: [admin, user]}
+        must_change: {type: boolean}
+        disabled: {type: boolean}
+        created: {type: string}
+        last_login: {type: string, nullable: true}
+        folders: {type: integer, description: How many folders the account holds}
+        notes: {type: integer, description: How many notes the account holds}
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error: {type: string}
+    Id:
+      type: object
+      required: [id]
+      properties:
+        id: {type: integer, example: 7}
+    HexColor:
+      type: string
+      pattern: "^#[0-9a-fA-F]{6}$"
+      example: "#378ADD"
+    Type:
+      type: object
+      required: [id, name, color, parent_id]
+      properties:
+        id: {type: integer}
+        name: {type: string, example: Bursa}
+        color: {$ref: "#/components/schemas/HexColor"}
+        parent_id:
+          type: integer
+          nullable: true
+          description: null for a main folder, otherwise the id of the folder it is inside
+    TypeCreate:
+      type: object
+      required: [name]
+      properties:
+        name: {type: string, minLength: 1}
+        color:
+          allOf: [{$ref: "#/components/schemas/HexColor"}]
+          description: Defaults to #378ADD. Ignored for sub-folders.
+        parent_id:
+          type: integer
+          nullable: true
+          description: Id of any folder that is not yet at the deepest level (3)
+    TypeUpdate:
+      type: object
+      properties:
+        name: {type: string, description: Blank or missing keeps the old name}
+        color: {$ref: "#/components/schemas/HexColor"}
+        parent_id:
+          type: integer
+          nullable: true
+          description: Move the folder into this folder. null = make it a main folder. Leave out to keep it where it is.
+    CopyTypeBody:
+      type: object
+      properties:
+        parent_id:
+          type: integer
+          nullable: true
+          description: Folder to paste into. null or missing = paste as a main folder.
+    CopyNoteBody:
+      type: object
+      required: [type_id]
+      properties:
+        type_id: {type: integer, description: Folder (any level) to paste the note into}
+    Picture:
+      type: object
+      required: [id, url]
+      properties:
+        id: {type: integer}
+        url: {type: string, example: /uploads/3f2a9c1e5b7d4c0a8e6f1b2d3c4a5e6f.jpg}
+    Note:
+      type: object
+      required: [id, title, type_id, link, comment, created, pictures]
+      properties:
+        id: {type: integer}
+        title: {type: string}
+        type_id:
+          type: integer
+          description: Folder or sub-folder the note lives in
+        link:
+          type: string
+          description: Empty, or an http/https address
+        comment:
+          type: string
+          description: Cleaned HTML (b, i, u, strong, em, br, div, p, span, font size)
+        created: {type: string, example: "2026-12-01 14:36:00", description: UTC time}
+        pictures:
+          type: array
+          items: {$ref: "#/components/schemas/Picture"}
+    AppData:
+      type: object
+      required: [types, notes]
+      properties:
+        types:
+          type: array
+          items: {$ref: "#/components/schemas/Type"}
+        notes:
+          type: array
+          items: {$ref: "#/components/schemas/Note"}
+    NotePatch:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        title: {type: string, minLength: 1}
+        type_id: {type: integer, description: Id of a folder or sub-folder}
+        link: {type: string, description: "Empty, or a web address. `example.com` becomes `https://example.com`."}
+        comment: {type: string, description: HTML from the editor. It is cleaned on the server.}
+    ExportBody:
+      type: object
+      required: [folder_ids]
+      properties:
+        folder_ids:
+          type: array
+          minItems: 1
+          maxItems: 5000
+          items: {type: integer, minimum: 1}
+          description: Every folder to export (sub-folders are not added for you). Folders without notes are skipped.
+        mode:
+          type: string
+          enum: [per_folder, per_note, single]
+          default: per_folder
+        pictures:
+          type: boolean
+          default: true
+    NoteForm:
+      type: object
+      required: [title, type_id]
+      properties:
+        title: {type: string, minLength: 1}
+        type_id:
+          type: integer
+          description: Id of a folder or sub-folder
+        link:
+          type: string
+          description: "Optional. `example.com` is saved as `https://example.com`. Other schemes (javascript:, data:, mailto:) are rejected."
+        comment:
+          type: string
+          description: HTML from the editor. It is cleaned on the server.
+        remove:
+          type: string
+          example: "4,9"
+          description: Comma separated picture ids to delete (PUT only)
+        pictures:
+          type: array
+          items: {type: string, format: binary}
+          description: New images. Checked by content, not by name. JPG, PNG, GIF, WebP only (no HEIC).

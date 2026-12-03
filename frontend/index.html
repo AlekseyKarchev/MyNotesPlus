@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#172033">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="MyNotesPlus">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/icon-180.png">
+<title>MyNotesPlus</title>
+<link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-rows" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M16 21h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></symbol>
+  <symbol id="i-shrink" viewBox="0 0 24 24"><path d="M8 3v3a2 2 0 0 1-2 2H3M21 8h-3a2 2 0 0 1-2-2V3M3 16h3a2 2 0 0 1 2 2v3M16 21v-3a2 2 0 0 1 2-2h3"/></symbol>
+  <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.8-.9 1.5-1.8-.4-1 .2-2.2 1.4-2.2H17a4 4 0 0 0 4-4c0-5-4.3-10-9-10z"/><path d="M7.5 11h.01M10 7.5h.01M14.5 7.5h.01"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7L11.8 5M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></symbol>
+  <symbol id="i-photo" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-9 9"/></symbol>
+  <symbol id="i-folderplus" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 11v5M9.5 13.5h5"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></symbol>
+  <symbol id="i-paste" viewBox="0 0 24 24"><rect x="6" y="5" width="12" height="16" rx="2"/><path d="M9 5V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1M9 12h6M9 16h4"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7 11l5 5 5-5M4 20h16"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+</svg>
+
+<header class="top">
+  <h1><span class="dot" id="hdot"></span><span id="htitle">All notes</span><span class="count" id="hcount"></span></h1>
+  <button class="ib tool" id="bSearch" aria-label="Search"><svg class="i"><use href="#i-search"/></svg></button>
+  <button class="ib tool" id="bColor" aria-label="Folder color" hidden><svg class="i"><use href="#i-palette"/></svg></button>
+  <button class="ib tool" id="bExport" aria-label="Export to PDF" title="Export to PDF"><svg class="i"><use href="#i-download"/></svg></button>
+  <button class="ib tool" id="bPaste" aria-label="Paste" hidden><svg class="i"><use href="#i-paste"/></svg></button>
+  <button class="ib tool" id="bView" aria-label="Switch view"><svg class="i"><use href="#i-rows"/></svg></button>
+  <button class="ib tool" id="bFull" aria-label="Full screen"><svg class="i"><use href="#i-expand"/></svg></button>
+  <button class="exit" id="bExit"><svg class="i"><use href="#i-shrink"/></svg>Exit</button>
+</header>
+<div class="search" id="searchRow" hidden><input id="q" type="search" placeholder="Search title or comment"></div>
+
+<nav class="tabs" id="tabs" aria-label="Folders"></nav>
+<nav class="subs" id="subs" aria-label="Sub-folders"></nav>
+<div class="shell">
+  <aside id="side" aria-label="Folders">
+    <section class="spart spart-tree"><h2 class="stitle">My notes</h2><div class="stree" id="sideTree"></div></section>
+    <section class="spart spart-color" id="sideColor" aria-label="Folder color"></section>
+    <div class="saccount" id="sAccountBox" hidden>
+      <button type="button" class="accbtn" id="sAccount" aria-label="Account"><span class="av" id="sAvatar"></span><span class="who"><b id="sName"></b><small id="sRole"></small></span></button>
+      <button type="button" class="logoutbtn" id="sLogout" aria-label="Log out" title="Log out"><svg class="i"><use href="#i-logout"/></svg></button>
+    </div>
+  </aside>
+  <div class="content">
+    <div class="dbar" id="dbar">
+      <div class="dsearch"><svg class="i"><use href="#i-search"/></svg><input id="dq" type="search" placeholder="Search title or comments" aria-label="Search"></div>
+      <button class="dpaste dexport" id="dExport" title="Export to PDF"><svg class="i"><use href="#i-download"/></svg><span>Export PDF</span></button>
+      <button class="dpaste" id="dPaste" hidden><svg class="i"><use href="#i-paste"/></svg><span id="dPasteLabel">Paste</span></button>
+      <button class="ib" id="dView" aria-label="Switch view"></button>
+      <button class="ib" id="dFull" aria-label="Full screen"><svg class="i"><use href="#i-expand"/></svg></button>
+      <button class="dnew" id="dNew"><svg class="i"><use href="#i-plus"/></svg>New note</button>
+    </div>
+    <div class="crumb" id="crumb"></div>
+    <main id="list"></main>
+  </div>
+</div>
+
+<footer class="foot" id="foot" hidden><span>Signed in as <b id="fName"></b></span>
+  <button type="button" id="bAccount">Account</button>
+  <button type="button" class="logoutlink" id="bLogout">Log out</button>
+</footer>
+
+<button class="fab" id="bNew" aria-label="New note"><svg class="i"><use href="#i-plus"/></svg></button>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!-- note editor -->
+<dialog id="sheet"><div class="sheet">
+  <h2><span id="sheetTitle">New note</span><button class="ib" data-close aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></h2>
+  <input class="field" id="fTitle" placeholder="Title" dir="auto">
+  <div class="folderpick" id="fFolders"></div>
+  <input class="field" id="fLink" type="url" inputmode="url" placeholder="Link (https://...)">
+  <div class="pvs" id="pvs"></div>
+  <input type="file" id="fFiles" accept="image/*" multiple hidden>
+  <div class="tools">
+    <button data-cmd="bold" aria-label="Bold"><b>B</b></button>
+    <button data-cmd="italic" aria-label="Italic"><i>I</i></button>
+    <button data-cmd="underline" aria-label="Underline"><u>U</u></button>
+    <select id="fSize" aria-label="Text size"><option value="">Size</option><option value="2">Small</option><option value="3">Normal</option><option value="5">Large</option><option value="7">Huge</option></select>
+  </div>
+  <div id="rte" contenteditable="true" role="textbox" aria-label="Comment" dir="auto"></div>
+  <div class="btns">
+    <button class="btn del" id="bDelete" aria-label="Delete note"><svg class="i"><use href="#i-trash"/></svg></button>
+    <button class="btn" data-close>Cancel</button>
+    <button class="btn main" id="bSave">Save note</button>
+  </div>
+</div></dialog>
+
+<!-- folder manager -->
+<dialog id="folders"><div class="sheet">
+  <h2><span>Folders</span><button class="ib" data-close aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></h2>
+  <div id="foldList"></div>
+  <input class="field" id="newFolder" placeholder="New folder, then press Enter" enterkeyhint="done">
+</div></dialog>
+
+<!-- colour picker -->
+<dialog id="colors"><div class="sheet">
+  <h2><span id="colorTitle">Folder color</span><button class="ib" data-close aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></h2>
+  <div class="colors" id="swatches"></div>
+</div></dialog>
+<!-- big view of one note -->
+<dialog id="viewer" aria-label="Note"><div class="vwrap">
+  <div class="vhead">
+    <span class="badge" id="vBadge"></span>
+    <span class="vgrow"></span>
+    <button class="ib" id="vPdf" aria-label="Download PDF" title="Download PDF"><svg class="i"><use href="#i-download"/></svg></button>
+    <button class="ib" id="vCopy" aria-label="Copy note" title="Copy note"><svg class="i"><use href="#i-copy"/></svg></button>
+    <button class="ib" id="vEdit" aria-label="Edit note"><svg class="i"><use href="#i-edit"/></svg></button>
+    <button class="ib" data-close aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button>
+  </div>
+  <h2 id="vTitle" dir="auto"></h2>
+  <a id="vLink" class="rlink vlink" target="_blank" rel="noopener" dir="ltr" hidden></a>
+  <div id="vGallery"></div>
+  <div class="vtext" id="vText" dir="auto"></div>
+</div></dialog>
+
+<!-- my account -->
+<dialog id="account" aria-label="Account"><div class="sheet">
+  <h2><span>Account</span><button class="ib" id="accClose" data-close aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></h2>
+  <div class="accwho"><span class="av big" id="accAvatar"></span><div><b id="accName"></b><div class="accsub" id="accSub"></div></div></div>
+  <p class="accforce" id="accForce" hidden>You are using a temporary password. Choose your own password to continue.</p>
+  <form id="pwForm" autocomplete="on">
+    <input class="sr" id="pwUser" type="text" name="username" autocomplete="username" readonly tabindex="-1">
+    <label for="pwCur">Current password</label>
+    <input class="field" id="pwCur" type="password" autocomplete="current-password" required>
+    <label for="pwNew">New password (8 or more characters)</label>
+    <input class="field" id="pwNew" type="password" autocomplete="new-password" required minlength="8">
+    <label for="pwNew2">New password again</label>
+    <input class="field" id="pwNew2" type="password" autocomplete="new-password" required minlength="8">
+    <p class="xerr" id="pwErr" role="alert"></p>
+    <p class="accok" id="pwOk" role="status"></p>
+    <button class="btn main full" id="pwGo" type="submit">Change password</button>
+  </form>
+  <div class="accbtns">
+    <a class="btn" id="accUsers" href="/admin" hidden>Manage users</a>
+    <button class="btn" type="button" id="accLogout">Log out</button>
+  </div>
+</div></dialog>
+
+<!-- export to PDF -->
+<dialog id="exporter" aria-label="Export to PDF"><div class="sheet">
+  <h2><span>Export to PDF</span><button class="ib" data-close aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></h2>
+  <div class="xhead"><span>Folders</span><span class="xtools"><button type="button" id="xAll">Select all</button><button type="button" id="xNone">Clear</button></span></div>
+  <div class="xtree" id="xTree"></div>
+  <fieldset class="xmodes">
+    <legend>Files</legend>
+    <label><input type="radio" name="xmode" value="per_folder" checked><span><b>One PDF per folder</b><small>Each folder becomes a PDF with its notes</small></span></label>
+    <label><input type="radio" name="xmode" value="per_note"><span><b>One PDF per note</b><small>Every note is its own file</small></span></label>
+    <label><input type="radio" name="xmode" value="single"><span><b>One PDF with everything</b><small>One document in folder order, with bookmarks</small></span></label>
+  </fieldset>
+  <label class="xcheck"><input type="checkbox" id="xPictures" checked><span>Include pictures</span></label>
+  <p class="xsum" id="xSum" aria-live="polite"></p>
+  <p class="xerr" id="xErr" role="alert"></p>
+  <p class="xnote">Several files come as a zip. Inside, folders mirror yours and every name starts with its number, so the order is kept.</p>
+  <div class="btns">
+    <button class="btn" data-close>Cancel</button>
+    <button class="btn main" id="xGo">Export</button>
+  </div>
+</div></dialog>
+
+<!-- are you sure? -->
+<dialog id="confirm"><div class="sheet">
+  <h2><span id="confirmTitle">Are you sure?</span></h2>
+  <p id="confirmText" class="ctext" dir="auto"></p>
+  <div class="btns">
+    <button class="btn" id="confirmCancel">Cancel</button>
+    <button class="btn main" id="confirmOk">OK</button>
+  </div>
+</div></dialog>
+
+<script type="module" src="/js/main.js"></script>
+</body>
+</html>

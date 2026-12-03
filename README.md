@@ -1,2 +1,115 @@
 # MyNotesPlus
-MyNotesPlus
+
+Personal notes with folders, sub-folders, colors, pictures, links and formatted comments.
+Works on Android, iPhone and computer. Data stays on your computer.
+
+## Project layout
+
+    backend/    Python + Flask API (and serves the frontend files)
+      app.py            start here
+      openapi.yaml      Swagger / OpenAPI contract of every API
+      mynotes/          one small class per file
+    frontend/   the UI: plain HTML, CSS and JavaScript modules (no build step, no CDN)
+      index.html, css/styles.css, js/*.js, icons/, manifest.webmanifest
+    data/       notes.db and uploads/ (created on first run, not in git)
+
+## Accounts (login)
+
+Everybody who uses the app has an account and sees only **their own** folders, notes and pictures. Two roles: `admin`
+(makes accounts, resets passwords, switches accounts off, deletes them; sees how many notes an account holds, never the
+notes) and `user`. There is no public sign-up: an administrator creates accounts, each with a temporary password that
+must be changed at the first login.
+
+    cd backend
+    python manage_users.py create-admin NAME          # first administrator (takes over the notes made before accounts)
+    python manage_users.py create NAME --generate     # a user with a temporary password (--final = the password is final)
+    python manage_users.py list | reset-password NAME | disable NAME | enable NAME | delete NAME
+
+With no account at all the app needs no login (home use only). In the app: your name (bottom left) -> Account: change password,
+log out, and for administrators "Manage users" = the page `/admin` (add people, set or reset passwords, switch off, make administrator, delete).
+
+## Put it on a free server (recommended)
+
+**[docs/ALWAYSDATA-GUIDE.md](docs/ALWAYSDATA-GUIDE.md)** (Russian): free hosting on alwaysdata, step by step. The hosting entry
+point `backend/wsgi.py` refuses to start until there is an administrator. `scripts/make-deploy-zip.sh` packs the program for upload.
+
+## Use it every day (phone, from anywhere)
+
+Step by step: **[docs/SETUP-GUIDE.md](docs/SETUP-GUIDE.md)** (Russian): start by itself, open from the phone anywhere with Tailscale, backups.
+
+## Run
+
+    cd backend
+    pip install -r requirements.txt
+    python app.py
+
+The terminal prints two addresses:
+
+- `http://localhost:5001` for this computer
+- `http://192.168.x.x:5001` for your phone (same Wi-Fi)
+
+Settings (environment variables): `PORT` (default 5001), `HOST` (`0.0.0.0` = also from the phone on the same Wi-Fi, default; `127.0.0.1` = only this computer),
+`MYNOTES_DATA_DIR` (where `notes.db` and `uploads/` live).
+The default port is 5001 (port 5000 is used by AirPlay on macOS). To use another one:
+`PORT=8080 python app.py`.
+
+## API docs (Swagger)
+
+The contract is `backend/openapi.yaml`. While the server runs it is at
+`http://localhost:5001/api/openapi.yaml`. To see it as a Swagger page, paste the file into
+https://editor.swagger.io (online) or open it in the OpenAPI plugin of PyCharm.
+
+## Put it on the phone home screen
+
+- iPhone (Safari): Share, then "Add to Home Screen"
+- Android (Chrome): menu with three dots, then "Add to Home screen" or "Install app"
+
+## Export to PDF
+
+Toolbar button "Export PDF" (or the download icon on a folder or a note): choose folders, then one PDF per folder, one per note,
+or one PDF with everything. Several files come as a zip whose folders mirror yours; every name starts with its number so the order
+is kept. Needs the packages in `requirements.txt` (`fpdf2`, `uharfbuzz`) and uses the fonts in `backend/fonts/` (DejaVu Sans:
+Latin, Cyrillic, Hebrew). Emoji and Chinese/Japanese characters are not in that font.
+
+## Backup
+
+`scripts/backup.sh` makes one safe `.tar.gz` of the database and pictures in `~/MyNotesPlus-backups` (works while the app runs, keeps 30).
+`scripts/autostart.sh install` starts the app by itself at login (macOS).
+
+## Backend code map
+
+| File | Class | Job |
+|---|---|---|
+| database.py | Database | opens SQLite, runs queries |
+| comment_cleaner.py | CommentCleaner | keeps only bold, italic, underline, size in comments |
+| link_cleaner.py | LinkCleaner | allows only http/https links |
+| user_repository.py / auth_api.py / users_api.py | UserRepository, AuthApi, UsersApi | accounts, login (/login, cookie, 5 tries then a 5 minute wait), temporary passwords, user management |
+| workspace.py / workspace_api.py | Workspaces | gives every request only the folders and notes of the logged-in user |
+| login_throttle.py / secret_key.py | LoginThrottle, load_secret_key | guessing protection, the key that signs the login cookie |
+| duplicator.py | Duplicator | copies a note or a whole folder with its pictures |
+| pdf_document.py | PdfDocument | draws notes into a PDF (text, pictures, Hebrew, bookmarks) |
+| exporter.py | Exporter | PDFs per folder / note / everything, zip with numbered folders |
+| export_api.py | ExportApi | /api/export and /api/notes/{id}/pdf |
+| picture_store.py | PictureStore | checks, saves and deletes picture files |
+| type_repository.py | TypeRepository | folders nested up to 3 levels, unique names per level |
+| note_repository.py | NoteRepository | notes and their pictures |
+| types_api.py / notes_api.py | TypesApi / NotesApi | the API routes |
+| site_routes.py | SiteRoutes | frontend files, uploads, openapi.yaml |
+| notes_app.py | NotesApp | builds everything, starts the server |
+
+## Frontend code map (frontend/js)
+
+main.js (start, taps), state.js (what is on screen), api.js (server calls), render.js (drawing),
+editor.js (note sheet), inline.js (edit one field on a card or row), viewer.js (big view of one note), folders.js (folder manager), colors.js, confirm.js (OK / Cancel window),
+selectors.js, nav.js (select / zoom into a folder), dnd.js (drag and drop), clipboard.js (copy / paste), export.js (PDF export window), dom.js.
+
+Desktop layout (window 720px and wider): one framed window with separate parts that scroll on their own:
+left part 1 = folder tree (`sideTree.js`: counts, expand/collapse, "+ folder" for a main folder and
+"+ sub-folder" on every level, double-click a folder to make it the main root, the "Main root" button goes back), left part 2 = color of the selected folder (`sideColor.js`),
+`side.js` joins the two, right = search bar, breadcrumb and cards. Below 720px the phone layout with tabs is used.
+
+## Notes
+
+- Windows may ask to allow Python through the firewall the first time. Allow it on private networks.
+- The computer must be on and running `python app.py` for the phone to reach it.
+- To use it outside your home Wi-Fi, host it on a small server or use a private VPN such as Tailscale.

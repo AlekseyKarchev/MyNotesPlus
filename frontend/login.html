@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#172033">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/icon-180.png">
+<title>MyNotesPlus: log in</title>
+<link rel="stylesheet" href="/css/login.css">
+</head>
+<body>
+<main class="box">
+  <img class="logo" src="/icons/icon-192.png" alt="" width="64" height="64">
+  <h1>MyNotesPlus</h1>
+  <form id="form" autocomplete="on">
+    <label for="user">Name</label>
+    <input id="user" name="username" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required autofocus>
+    <label for="pw">Password</label>
+    <input id="pw" name="password" type="password" autocomplete="current-password" required>
+    <p id="err" role="alert"></p>
+    <button id="go" type="submit">Log in</button>
+  </form>
+</main>
+<script type="module" src="/js/login.js"></script>
+</body>
+</html>

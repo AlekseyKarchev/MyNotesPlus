@@ -1,0 +1,19 @@
+:root{--paper:#F2F4F7;--card:#fff;--ink:#172033;--mute:#667085;--line:#DDE2EA;--danger:#C0352B;
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans Hebrew","Noto Sans",sans-serif}
+@media (prefers-color-scheme:dark){:root{--paper:#0F141C;--card:#1A212D;--ink:#EDF0F5;--mute:#98A2B3;--line:#2A3342;--danger:#F08A82}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--paper);color:var(--ink);font:15px/1.45 var(--font);display:flex;align-items:center;justify-content:center;
+  padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom))}
+.box{width:100%;max-width:360px;background:var(--card);border-radius:20px;padding:28px 24px 24px;text-align:center}
+.logo{border-radius:16px;display:block;margin:0 auto 10px}
+h1{font-size:20px;font-weight:600;margin:0 0 18px}
+form{text-align:start}
+label{display:block;color:var(--mute);font-size:13px;margin:0 2px 6px}
+input{width:100%;height:48px;border:1px solid var(--line);border-radius:12px;padding:0 14px;background:var(--paper);color:var(--ink);font:inherit;font-size:16px}
+input:focus{outline:2px solid var(--ink);outline-offset:1px}
+input#user{margin-bottom:12px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);opacity:0}
+#err{color:var(--danger);min-height:1.4em;margin:8px 2px 4px;font-size:14px}
+button{width:100%;height:48px;border:0;border-radius:14px;background:var(--ink);color:var(--paper);font:inherit;font-weight:500;cursor:pointer}
+button:disabled{opacity:.6;cursor:default}

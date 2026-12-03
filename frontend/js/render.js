@@ -1,0 +1,128 @@
+/* Draws the header, tabs, sub-folders and the list of notes. */
+import { $, icon, esc, fixLink } from './dom.js';
+import { store } from './state.js';
+import { byId, tops, kids, pathOf, topOf, labelOf, visibleNotes } from './selectors.js';
+import { drawSide } from './side.js';
+import { drawPaste } from './clipboard.js';
+
+export function render() {
+  if (store.sel && !byId(store.sel)) store.sel = null;
+  if (store.viewRoot && !byId(store.viewRoot)) store.viewRoot = null;
+  const top = store.sel ? topOf(store.sel) : null;
+  const label = store.sel ? labelOf(store.sel) : 'All notes';
+  const notes = visibleNotes();
+  $('htitle').textContent = label;
+  $('hcount').textContent = notes.length;
+  $('hdot').style.setProperty('--c', top ? top.color : 'var(--line)');
+  $('bColor').hidden = !top;
+  $('bView').innerHTML = $('dView').innerHTML = icon(store.view === 'cards' ? 'rows' : 'grid');
+  drawCrumb();
+  drawSide();
+  drawPaste();
+  drawTabs(top);
+  drawSubs(top);
+  drawList(notes);
+}
+
+/* "Trip / Japan / Food": every folder name except the last one is a link to that folder */
+function drawCrumb() {
+  const path = store.sel ? pathOf(store.sel) : [];
+  $('crumb').innerHTML = path.length
+    ? path.map((t, i) => i === path.length - 1
+        ? `<span class="cur" dir="auto">${esc(t.name)}</span>`
+        : `<button class="crumb-link" data-jump="${t.id}" dir="auto" title="Open ${esc(t.name)}">${esc(t.name)}</button>`).join('<span class="sep">/</span>')
+    : '<span class="cur">All notes</span>';
+}
+
+function drawTabs(top) {
+  $('tabs').style.borderBottomColor = top ? top.color : 'var(--line)';
+  $('tabs').innerHTML =
+    `<button class="tab all ${store.sel ? '' : 'on'}" data-top="" aria-pressed="${!store.sel}">All</button>` +
+    tops().map(t => `<button class="tab ${top && t.id == top.id ? 'on' : ''}" data-top="${t.id}" aria-pressed="${!!top && t.id == top.id}" style="--c:${t.color}">${esc(t.name)}</button>`).join('') +
+    `<button class="tab add" id="tabAdd" aria-label="Manage folders">${icon('folder')}</button>`;
+}
+
+/* one row of chips for every level that has sub-folders: sub-folders, then sub-sub-folders */
+function drawSubs(top) {
+  const path = store.sel ? pathOf(store.sel) : [];
+  const rows = path.map((node, i) => ({node, list: kids(node.id), activeId: path[i + 1] ? path[i + 1].id : null}))
+    .filter(r => r.list.length);
+  $('subs').style.display = rows.length ? 'flex' : 'none';
+  $('subs').style.setProperty('--c', top ? top.color : 'var(--line)');
+  $('subs').innerHTML = rows.map(r => `<div class="subrow">
+      <button class="sub ${r.activeId ? '' : 'on'}" data-sub="${r.node.id}" aria-pressed="${!r.activeId}">All ${esc(r.node.name)}</button>
+      ${r.list.map(k => `<button class="sub ${k.id == r.activeId ? 'on' : ''}" data-sub="${k.id}" aria-pressed="${k.id == r.activeId}">${esc(k.name)}</button>`).join('')}
+    </div>`).join('');
+}
+
+function drawList(notes) {
+  if (!notes.length) {
+    const searching = store.query.trim() !== '';
+    $('list').innerHTML = searching
+      ? '<div class="empty"><b>Nothing found</b>Try another word, or clear the search.</div>'
+      : store.sel && store.notes.length
+        ? '<div class="empty"><b>This folder is empty</b>Tap + to add a note here, or drag one onto it.</div>'
+        : '<div class="empty"><b>Nothing here yet</b>Tap the + button to add your first note.</div>';
+    return;
+  }
+  $('list').innerHTML = store.view === 'cards'
+    ? `<div class="cards">${notes.map(cardHTML).join('')}</div>`
+    : `<div class="rows"><div class="row head"><span class="hb">Type</span><span class="hrt">Title and text</span><span class="hl">Link</span><span class="hp">Pictures</span><span class="ha"></span></div>${notes.map(rowHTML).join('')}</div>`;
+}
+
+function cardHTML(n) {
+  const t = topOf(n.type_id);
+  const many = n.pictures.length > 1;
+  const media = n.pictures.length
+    ? `<div class="media"><div class="pics">${n.pictures.map(p => `<img class="pic" src="${p.url}" loading="lazy" alt="" draggable="false">`).join('')}</div>` +
+      (many ? `<span class="pcount">1/${n.pictures.length}</span>` +
+        `<button class="nav prev" data-slide="-1" aria-label="Previous picture">${icon('chev')}</button>` +
+        `<button class="nav next" data-slide="1" aria-label="Next picture">${icon('chev')}</button>` +
+        `<span class="dots">${n.pictures.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</span>` : '') + '</div>'
+    : '';
+  return `<article class="card" style="--c:${t.color}" draggable="true" data-drag-note="${n.id}">${media}
+    <div class="body">
+      <span class="badge">${esc(labelOf(n.type_id))}</span>
+      <h3 dir="auto" class="editable" data-field="title" data-id="${n.id}" title="Click to edit the title">${esc(n.title)}</h3>
+      <div class="comment editable" dir="auto" data-field="comment" data-id="${n.id}" title="Click to edit the text">${n.comment}</div>
+      <div class="acts">
+        ${n.link ? `<a class="ib" href="${esc(fixLink(n.link))}" target="_blank" rel="noopener" aria-label="Open link">${icon('link')}</a>` : ''}
+        <button class="ib" data-pdf-note="${n.id}" aria-label="Download PDF" title="Download PDF">${icon('download')}</button>
+        <button class="ib" data-copy-note="${n.id}" aria-label="Copy note" title="Copy note">${icon('copy')}</button>
+        <button class="ib" data-edit="${n.id}" aria-label="Edit note">${icon('edit')}</button>
+        <button class="ib desk" data-del="${n.id}" aria-label="Delete note">${icon('trash')}</button>
+      </div>
+    </div></article>`;
+}
+
+/* comment HTML -> plain text for the short preview in rows view. Every line of the note stays on its own line. */
+export function plainText(html) {
+  const lines = html.replace(/<\/?(div|p)>|<br\s*\/?>/gi, '\n');
+  const text = new DOMParser().parseFromString(lines, 'text/html').body.textContent;
+  return text.split('\n').map(line => line.replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n');
+}
+
+function rowHTML(n) {
+  const t = topOf(n.type_id);
+  const preview = plainText(n.comment);
+  const thumbs = n.pictures.slice(0, 4).map((p, i) =>
+    `<span class="thumb" data-max="${n.id}" data-pic="${i}"><img src="${p.url}" loading="lazy" alt="" draggable="false"></span>`).join('');
+  const more = n.pictures.length > 4 ? `<span class="more" data-max="${n.id}" data-pic="4">+${n.pictures.length - 4}</span>` : '';
+  const link = n.link
+    ? `<a class="rlink" href="${esc(fixLink(n.link))}" target="_blank" rel="noopener" dir="ltr" title="${esc(n.link)}">${icon('link')}<span>${esc(n.link.replace(/^https?:\/\//i, ''))}</span></a>`
+    : '';
+  return `<div class="row" role="button" tabindex="0" data-edit="${n.id}" draggable="true" data-drag-note="${n.id}" style="--c:${t.color}">
+    <span class="badge">${esc(labelOf(n.type_id))}</span>
+    <span class="rt">
+      <span class="rtitle editable" dir="auto" data-field="title" data-id="${n.id}" title="Click to edit the title">${esc(n.title)}</span>
+      ${preview ? `<span class="rprev editable" dir="auto" data-field="comment" data-id="${n.id}" title="Click to edit the text">${esc(preview)}</span>` : ''}
+    </span>
+    ${link}
+    <span class="rpics">${thumbs}${more}</span>
+    <span class="ract">
+      <button class="ib sm" data-pdf-note="${n.id}" aria-label="Download PDF" title="Download PDF">${icon('download')}</button>
+      <button class="ib sm" data-copy-note="${n.id}" aria-label="Copy note" title="Copy note">${icon('copy')}</button>
+      <button class="ib sm" data-max="${n.id}" aria-label="Open bigger" title="Open bigger">${icon('expand')}</button>
+    </span>
+  </div>`;
+}

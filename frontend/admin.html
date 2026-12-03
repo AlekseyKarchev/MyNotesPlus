@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#172033">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="/icons/icon-192.png">
+<title>MyNotesPlus: users</title>
+<link rel="stylesheet" href="/css/styles.css">
+<link rel="stylesheet" href="/css/admin.css">
+</head>
+<body class="admin">
+<header class="atop">
+  <a class="back" href="/">&larr; My notes</a>
+  <h1>Users</h1>
+  <span class="awho" id="aWho"></span>
+  <button class="back" type="button" id="aLogout">Log out</button>
+</header>
+<main class="awrap">
+  <p class="ahelp">Everybody has their own folders and notes. You see how many each person has, never the notes themselves.
+    There are two roles: <b>Administrator</b> (this page) and <b>User</b>.</p>
+  <div class="usecret" id="uSecret" hidden>
+    <div><b id="uSecretWho"></b> temporary password (shown only once):</div>
+    <div class="usecrow"><code id="uSecretPw"></code><button class="btn" type="button" id="uCopy">Copy</button></div>
+    <small>Give it to the person. At the next login they must choose their own password.</small>
+  </div>
+  <p class="xerr" id="uErr" role="alert"></p>
+  <div id="uList" class="ulist acard" aria-live="polite"></div>
+  <form id="uForm" class="uadd acard" autocomplete="off">
+    <h3>Add a user</h3>
+    <div class="utwo">
+      <input class="field" id="uName" placeholder="Name to log in (letters, digits)" autocapitalize="none" autocorrect="off" spellcheck="false" required maxlength="32">
+      <input class="field" id="uDisplay" placeholder="Shown name (optional)" maxlength="64">
+    </div>
+    <div class="utwo">
+      <select class="field" id="uRole" aria-label="Role"><option value="user">User</option><option value="admin">Administrator</option></select>
+      <input class="field" id="uPw" placeholder="Password (empty = make one)" autocomplete="off">
+    </div>
+    <button class="btn main full" type="submit">Create user</button>
+  </form>
+</main>
+<script type="module" src="/js/admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+/* the users page (administrators only) */
+body.admin{padding-bottom:40px}
+.atop{display:flex;align-items:center;gap:12px;max-width:760px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 16px 8px}
+.atop h1{font-size:22px;font-weight:600;margin:0}
+.atop .back{color:var(--ink);text-decoration:none;display:inline-flex;align-items:center;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:14px}
+.atop .back{cursor:pointer;font:inherit;font-size:14px}
+.awho{margin-inline-start:auto;color:var(--mute);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.awrap{max-width:760px;margin:0 auto;padding:6px 16px 32px}
+.ahelp{color:var(--mute);margin:0 0 14px}
+.acard{background:var(--card);border-radius:16px;padding:6px 16px;margin-bottom:16px}
+.uadd.acard{padding:10px 16px 16px}
+.ulist{margin:0 0 16px}
+.urow:last-child{border-bottom:0}
+.ureset{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 8px}
+.ureset .field{flex:1;min-width:180px;margin:0;height:42px}
+.ureset .btn{flex:none;height:42px;padding:0 16px}
+@media (max-width:560px){.atop h1{font-size:20px}.awho{display:none}}
