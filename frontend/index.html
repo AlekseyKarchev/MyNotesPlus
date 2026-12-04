@@ -40,7 +40,6 @@
   <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20.5s-8.5-5.2-8.5-11.2A4.8 4.8 0 0 1 12 6.6a4.8 4.8 0 0 1 8.5 2.7c0 6-8.5 11.2-8.5 11.2z"/></symbol>
   <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
   <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4 6.5 6.5 0 0 0 20 14.5z"/></symbol>
-  <symbol id="i-contrast" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18z" fill="currentColor"/></symbol>
   <symbol id="i-collapse" viewBox="0 0 24 24"><path d="M7 5l5 5 5-5M7 19l5-5 5 5"/></symbol>
   <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
 </svg>
@@ -51,7 +50,7 @@
   <button class="ib tool" id="bColor" aria-label="Folder color" hidden><svg class="i"><use href="#i-palette"/></svg></button>
   <button class="ib tool" id="bExport" aria-label="Export to PDF" title="Export to PDF"><svg class="i"><use href="#i-download"/></svg></button>
   <button class="ib tool" id="bPaste" aria-label="Paste" hidden><svg class="i"><use href="#i-paste"/></svg></button>
-  <button class="ib tool" data-theme-btn></button>
+  <span class="themeset" role="group" aria-label="Theme"><button class="tbtn" data-theme-set="light" title="Day mode" aria-label="Day mode"><svg class="i"><use href="#i-sun"/></svg></button><button class="tbtn" data-theme-set="dark" title="Dark mode" aria-label="Dark mode"><svg class="i"><use href="#i-moon"/></svg></button></span>
   <button class="ib tool" id="bView" aria-label="Switch view"><svg class="i"><use href="#i-rows"/></svg></button>
   <button class="ib tool" id="bFull" aria-label="Full screen"><svg class="i"><use href="#i-expand"/></svg></button>
   <button class="exit" id="bExit"><svg class="i"><use href="#i-shrink"/></svg>Exit</button>
@@ -74,7 +73,7 @@
       <div class="dsearch"><svg class="i"><use href="#i-search"/></svg><input id="dq" type="search" placeholder="Search title or comments" aria-label="Search"></div>
       <button class="dpaste dexport" id="dExport" title="Export to PDF"><svg class="i"><use href="#i-download"/></svg><span>Export PDF</span></button>
       <button class="dpaste" id="dPaste" hidden><svg class="i"><use href="#i-paste"/></svg><span id="dPasteLabel">Paste</span></button>
-      <button class="ib" data-theme-btn></button>
+      <span class="themeset" role="group" aria-label="Theme"><button class="tbtn" data-theme-set="light" title="Day mode" aria-label="Day mode"><svg class="i"><use href="#i-sun"/></svg></button><button class="tbtn" data-theme-set="dark" title="Dark mode" aria-label="Dark mode"><svg class="i"><use href="#i-moon"/></svg></button></span>
       <button class="ib" id="dView" aria-label="Switch view"></button>
       <button class="ib" id="dFull" aria-label="Full screen"><svg class="i"><use href="#i-expand"/></svg></button>
       <button class="dnew" id="dNew"><svg class="i"><use href="#i-plus"/></svg>New note</button>

@@ -1,5 +1,7 @@
 # MyNotesPlus
 
+**English** | [Русский](README.ru.md) | [עברית](README.he.md)
+
 Personal notes with folders, sub-folders, colors, pictures, links and formatted comments.
 Works on Android, iPhone and computer. Data stays on your computer.
 
@@ -25,7 +27,7 @@ Works on Android, iPhone and computer. Data stays on your computer.
 
 **Look and use**
 - Phone-first layout with index tabs, and a desktop layout with a folder tree; cards or rows view; full screen mode
-- Light, dark or automatic theme, chosen with one button
+- Day mode or dark mode, chosen with two buttons (sun / moon)
 - Hebrew, Russian and English text (right-to-left aware); can be added to the phone home screen
 - Every delete asks "Are you sure you want to delete ...?" (Yes / No); nothing is removed from the database before Yes
 
