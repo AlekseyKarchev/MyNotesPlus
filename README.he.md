@@ -20,6 +20,10 @@
 - שינוי שם ומחיקה של תיקייה מהכרטיס שלה או מהעץ בצד; העתקה והדבקה, וגרירה להעברה או להעתקה
 - כפתור אחד סוגר את כל התיקיות הפתוחות בעץ
 
+**פגישות ותורים (רופאים וכד')**
+- תאריך, שעה, כתובת, טלפון והערות; לחיצה על הכתובת פותחת מפה, ולחיצה על הטלפון מחייגת
+- תזכורת כמה שעות או ימים מראש: הודעה מופיעה בראש האפליקציה, ומייל נשלח לכתובת אחת שבחרתם (כל שירות SMTP חינמי)
+
 **תמלול סרטונים (קישורי YouTube ו-Facebook)**
 - כתוביות או זיהוי דיבור (Whisper) הופכים את הסרטון לטקסט; מתווספים אליו כותרת הדף, התיאור עם הקישורים והתגובות המובילות
 - טקסט שמצויר על תמונת הסרטון (מחירים, קישורים, כיתובים) נקרא באמצעות OCR ומתווסף גם הוא
@@ -139,6 +143,8 @@ https://editor.swagger.io (אונליין) או פתחו אותו בתוסף Ope
 | transcript_worker.py | TranscriptWorker | תור ברקע, משימה אחת בכל פעם |
 | transcripts_api.py | TranscriptsApi | /api/notes/{id}/transcript, /api/transcripts, /api/search |
 | video_link.py | VideoLink | מותרות רק כתובות YouTube ו-Facebook |
+| appointment_repository.py / appointments_api.py | AppointmentRepository, AppointmentsApi | פגישות, אזורי זמן, מה הגיע זמנו; הנתיבים |
+| mailer.py / reminder_worker.py | Mailer, ReminderWorker | מיילי תזכורת דרך כל שירות SMTP (`docs/APPOINTMENTS.md`) |
 | notes_app.py | NotesApp | מרכיב הכול ומפעיל את השרת |
 
 ## מפת הקוד של הממשק (frontend/js)

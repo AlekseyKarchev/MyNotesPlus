@@ -41,9 +41,15 @@
   <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
   <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4 6.5 6.5 0 0 0 20 14.5z"/></symbol>
   <symbol id="i-collapse" viewBox="0 0 24 24"><path d="M7 5l5 5 5-5M7 19l5-5 5 5"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
   <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
 </svg>
 
+<div class="remindbar" id="remindBar" hidden aria-live="assertive"></div>
 <header class="top">
   <h1><span class="dot" id="hdot"></span><span id="htitle">All notes</span><span class="count" id="hcount"></span></h1>
   <button class="ib tool" id="bSearch" aria-label="Search"><svg class="i"><use href="#i-search"/></svg></button>
@@ -182,6 +188,15 @@
   <h2><span>Account</span><button class="ib" id="accClose" data-close aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></h2>
   <div class="accwho"><span class="av big" id="accAvatar"></span><div><b id="accName"></b><div class="accsub" id="accSub"></div></div></div>
   <p class="accforce" id="accForce" hidden>You are using a temporary password. Choose your own password to continue.</p>
+  <div class="accmail">
+    <label for="accEmail">E-mail for appointment reminders</label>
+    <div class="mailrow">
+      <input class="field" id="accEmail" type="email" inputmode="email" autocomplete="email" placeholder="name@example.com" dir="ltr">
+      <button class="btn" type="button" id="accEmailSave">Save</button>
+      <button class="btn" type="button" id="accEmailTest">Send test</button>
+    </div>
+    <p class="mailnote" id="accEmailNote"></p>
+  </div>
   <form id="pwForm" autocomplete="on">
     <input class="sr" id="pwUser" type="text" name="username" autocomplete="username" readonly tabindex="-1">
     <label for="pwCur">Current password</label>
@@ -222,6 +237,29 @@
 </div></dialog>
 
 <!-- are you sure? -->
+<dialog id="appt" aria-label="Appointment"><div class="sheet">
+  <h2><span id="aTitleBar">New appointment</span><button class="ib" data-close aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></h2>
+  <input class="field" id="aTitle" placeholder="What (for example Dr. Cohen)" dir="auto" maxlength="200">
+  <select class="field" id="aKind" aria-label="Kind"><option value="doctor">Doctor</option><option value="meeting">Meeting</option><option value="other">Other</option></select>
+  <div class="arow">
+    <div><label for="aDate">Date</label><input class="field" id="aDate" type="date"></div>
+    <div><label for="aTime">Time</label><input class="field" id="aTime" type="time"></div>
+  </div>
+  <input class="field" id="aAddress" placeholder="Address" dir="auto" maxlength="300" autocomplete="street-address">
+  <input class="field" id="aPhone" type="tel" inputmode="tel" placeholder="Phone" dir="ltr" maxlength="40" autocomplete="tel">
+  <textarea class="field" id="aComment" rows="3" placeholder="Comments (if needed)" dir="auto" maxlength="2000"></textarea>
+  <label for="aRemindN">Remind me before (empty = no reminder)</label>
+  <div class="arow">
+    <input class="field" id="aRemindN" type="number" min="0" max="1000" inputmode="numeric" placeholder="Number">
+    <select class="field" id="aRemindUnit" aria-label="Hours or days"><option value="hours">hours</option><option value="days">days</option></select>
+  </div>
+  <div class="btns">
+    <button class="btn del" id="aDelete" aria-label="Delete appointment"><svg class="i"><use href="#i-trash"/></svg></button>
+    <button class="btn" data-close>Cancel</button>
+    <button class="btn main" id="aSave">Save</button>
+  </div>
+</div></dialog>
+
 <dialog id="confirm"><div class="sheet">
   <h2><span id="confirmTitle">Are you sure?</span></h2>
   <p id="confirmText" class="ctext" dir="auto"></p>

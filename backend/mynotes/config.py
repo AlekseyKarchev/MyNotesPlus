@@ -2,6 +2,19 @@
 import os
 
 
+def _load_env_file(path):
+    """KEY=VALUE lines of data/mail.env become environment variables (real environment variables win). The file stays out of git."""
+    try:
+        with open(path, encoding="utf-8") as lines:
+            for line in lines:
+                line = line.strip()
+                if line and not line.startswith("#") and "=" in line:
+                    key, value = line.split("=", 1)
+                    os.environ.setdefault(key.strip(), value.strip().strip("'\""))
+    except OSError:
+        pass
+
+
 class Config:
     BACKEND_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     ROOT_DIR = os.path.dirname(BACKEND_DIR)
@@ -9,6 +22,7 @@ class Config:
     DATA_DIR = os.environ.get("MYNOTES_DATA_DIR", os.path.join(ROOT_DIR, "data"))
     DB_FILE = os.path.join(DATA_DIR, "notes.db")
     UPLOAD_DIR = os.path.join(DATA_DIR, "uploads")
+    _load_env_file(os.path.join(DATA_DIR, "mail.env"))      # the e-mail settings (see docs/APPOINTMENTS.md), kept out of git
 
     FRONTEND_DIR = os.environ.get("MYNOTES_FRONTEND_DIR", os.path.join(ROOT_DIR, "frontend"))
     FONT_DIR = os.path.join(BACKEND_DIR, "fonts")          # DejaVu Sans: Latin, Cyrillic, Hebrew (for PDF export)
@@ -31,6 +45,14 @@ class Config:
     LOGIN_MAX_FAILURES = 5                                                 # wrong passwords for one name in a row ...
     LOGIN_IP_MAX_FAILURES = 20                                             # ... or this many from one address with any names
     LOGIN_LOCK_SECONDS = 300                                               # ... then wait this long
+
+    # --- appointments: the reminder e-mail goes through any SMTP service (see docs/APPOINTMENTS.md) ---
+    SMTP_HOST = os.environ.get("MYNOTES_SMTP_HOST", "")                    # empty = e-mail is switched off, the reminder message in the app still works
+    SMTP_PORT = int(os.environ.get("MYNOTES_SMTP_PORT", "587"))
+    SMTP_SECURITY = os.environ.get("MYNOTES_SMTP_SECURITY", "starttls")    # "starttls" (port 587) or "ssl" (port 465)
+    SMTP_USER = os.environ.get("MYNOTES_SMTP_USER", "")
+    SMTP_PASSWORD = os.environ.get("MYNOTES_SMTP_PASSWORD", "")            # never stored in the database
+    SMTP_FROM = os.environ.get("MYNOTES_SMTP_FROM", "")                    # the sender address; empty = the SMTP user
 
     # --- transcripts of YouTube / Facebook links (see docs/TRANSCRIPTS.md) ---
     SPEECH = os.environ.get("MYNOTES_SPEECH", "local")                     # "local" = Whisper on this computer, "off" = captions only

@@ -32,7 +32,38 @@ export async function startSession() {
   return true;
 }
 
+/* the e-mail address of the person (their account details): where the appointment reminders are sent */
+async function loadEmail() {
+  try {
+    const s = await Api.getMailSettings();
+    store.mail = {email: s.email, enabled: s.email_enabled};
+    $('accEmail').value = s.email;
+    $('accEmailTest').disabled = !(s.email && s.email_enabled);
+    $('accEmailNote').textContent = s.email_enabled ? 'One e-mail comes when the time of a reminder arrives. Empty = no e-mails.'
+      : 'E-mail sending is not set up on this server yet (docs/APPOINTMENTS.md). The message in the app still works.';
+  } catch { /* the message is on screen */ }
+}
+
+async function saveEmail() {
+  const email = $('accEmail').value.trim();
+  try {
+    await Api.saveMailSettings(email);
+    toast(email ? 'E-mail saved' : 'E-mails switched off');
+    loadEmail();
+    document.dispatchEvent(new Event('mail:changed'));
+  } catch { /* the server message is on screen */ }
+}
+
+async function testEmail() {
+  $('accEmailTest').disabled = true;
+  try { await Api.testMail(); toast('Test e-mail sent. Check your inbox.'); }
+  catch { /* the server message is on screen */ }
+  finally { loadEmail(); }
+}
+
 export function openAccount(mustChange = false) {
+  $('accEmail').closest('.accmail').hidden = mustChange;
+  if (!mustChange) loadEmail();
   forced = mustChange;
   $('accForce').hidden = !forced;
   $('accClose').hidden = forced;
@@ -70,6 +101,8 @@ export function initAccount() {
   $('sAccount').onclick = () => openAccount(false);
   $('bAccount').onclick = () => openAccount(false);
   $('accLogout').onclick = logOut;
+  $('accEmailSave').onclick = saveEmail;
+  $('accEmailTest').onclick = testEmail;
   $('sLogout').onclick = logOut;
   $('bLogout').onclick = logOut;
   $('pwForm').addEventListener('submit', changePassword);

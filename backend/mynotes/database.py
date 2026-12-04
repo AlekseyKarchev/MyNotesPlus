@@ -50,6 +50,27 @@ class Database:
     CREATE VIRTUAL TABLE IF NOT EXISTS transcript_index USING fts5(text, tokenize = 'unicode61 remove_diacritics 2');
     CREATE TRIGGER IF NOT EXISTS transcripts_forget AFTER DELETE ON transcripts
         BEGIN DELETE FROM transcript_index WHERE rowid = old.note_id; END;
+    CREATE TABLE IF NOT EXISTS appointments (
+        id             INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id        INTEGER REFERENCES users(id) ON DELETE CASCADE,
+        title          TEXT NOT NULL,
+        kind           TEXT NOT NULL DEFAULT 'other',
+        starts_at      TEXT NOT NULL,                 -- UTC, "2026-12-24 08:30:00"
+        tz             TEXT NOT NULL DEFAULT 'UTC',   -- the time zone the person picked the time in, e.g. Asia/Jerusalem
+        address        TEXT NOT NULL DEFAULT '',
+        phone          TEXT NOT NULL DEFAULT '',
+        comment        TEXT NOT NULL DEFAULT '',
+        remind_minutes INTEGER,                       -- NULL = no reminder, else this many minutes before the start
+        dismissed      INTEGER NOT NULL DEFAULT 0,    -- the message was closed by the person
+        emailed        INTEGER NOT NULL DEFAULT 0,    -- the e-mail was sent
+        done           INTEGER NOT NULL DEFAULT 0,
+        created        TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
+    CREATE TABLE IF NOT EXISTS appointment_settings (
+        user_id INTEGER PRIMARY KEY,                  -- 0 = the single-user mode
+        email   TEXT NOT NULL DEFAULT ''
+    );
+    CREATE INDEX IF NOT EXISTS idx_appointments_user ON appointments(user_id, starts_at);
     CREATE INDEX IF NOT EXISTS idx_notes_type ON notes(type_id);
     CREATE INDEX IF NOT EXISTS idx_pictures_note ON pictures(note_id);
     CREATE INDEX IF NOT EXISTS idx_pictures_file ON pictures(filename);
@@ -65,6 +86,9 @@ class Database:
         columns = [row["name"] for row in connection.execute("PRAGMA table_info(types)")]
         if "user_id" not in columns:
             connection.execute("ALTER TABLE types ADD COLUMN user_id INTEGER REFERENCES users(id) ON DELETE CASCADE")
+        user_columns = [row["name"] for row in connection.execute("PRAGMA table_info(users)")]
+        if "email" not in user_columns:
+            connection.execute("ALTER TABLE users ADD COLUMN email TEXT NOT NULL DEFAULT ''")      # where the reminders of this person go
         note_columns = [row["name"] for row in connection.execute("PRAGMA table_info(notes)")]
         if "favorite" not in note_columns:
             connection.execute("ALTER TABLE notes ADD COLUMN favorite INTEGER NOT NULL DEFAULT 0")

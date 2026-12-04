@@ -20,6 +20,10 @@ Works on Android, iPhone and computer. Data stays on your computer.
 - Rename and delete a folder from its card or from the left tree; copy / paste and drag and drop to move or copy folders
 - One button closes all open folders in the left tree
 
+**Appointments (meetings, doctor visits)**
+- Date, time, address, phone and comments; tap the address for the map and the phone number to call
+- A reminder some hours or days before: a message appears at the top of the app, and an e-mail goes to one address you choose (any free SMTP service)
+
 **Video transcripts (YouTube and Facebook links)**
 - Subtitles or speech recognition (Whisper) turn the video into text; the page title, description with links and top comments are added
 - Text drawn on the picture of the video (prices, links, captions) is read with OCR and added too
@@ -139,6 +143,8 @@ Latin, Cyrillic, Hebrew). Emoji and Chinese/Japanese characters are not in that 
 | transcript_worker.py | TranscriptWorker | background queue, one job at a time |
 | transcripts_api.py | TranscriptsApi | /api/notes/{id}/transcript, /api/transcripts, /api/search |
 | video_link.py | VideoLink | only YouTube and Facebook addresses are allowed |
+| appointment_repository.py / appointments_api.py | AppointmentRepository, AppointmentsApi | meetings, time zones, what is due; the routes |
+| mailer.py / reminder_worker.py | Mailer, ReminderWorker | reminder e-mails through any SMTP service (`docs/APPOINTMENTS.md`) |
 | notes_app.py | NotesApp | builds everything, starts the server |
 
 ## Frontend code map (frontend/js)

@@ -1,7 +1,8 @@
 /* Draws the header, tabs, sub-folders and the list of notes. */
 import { $, icon, esc, fixLink, fmtDate } from './dom.js';
 import { store } from './state.js';
-import { byId, tops, kids, pathOf, topOf, labelOf, visibleNotes, descendantIds } from './selectors.js';
+import { byId, tops, kids, pathOf, topOf, labelOf, visibleNotes, descendantIds, onAllNotes } from './selectors.js';
+import { appointmentsHTML, upcomingCount } from './appointmentsView.js';
 import { drawSide } from './side.js';
 import { drawPaste } from './clipboard.js';
 import { transcriptButton, snippetLine } from './transcriptView.js';
@@ -10,10 +11,11 @@ export function render() {
   if (store.sel && !byId(store.sel)) store.sel = null;
   if (store.viewRoot && !byId(store.viewRoot)) store.viewRoot = null;
   const top = store.sel ? topOf(store.sel) : null;
-  const label = store.sel ? labelOf(store.sel) : store.favView ? 'Favorites' : 'All notes';
+  const label = store.sel ? labelOf(store.sel) : store.favView ? 'Favorites' : store.appsView ? 'Appointments' : 'All notes';
   const notes = visibleNotes();
   $('htitle').textContent = label;
-  $('hcount').textContent = notes.length;
+  $('hcount').textContent = store.appsView ? upcomingCount() : notes.length;
+  $('dNew').lastChild.textContent = store.appsView ? 'New appointment' : 'New note';
   $('hdot').style.setProperty('--c', top ? top.color : 'var(--line)');
   $('bColor').hidden = !top;
   $('bView').innerHTML = $('dView').innerHTML = icon(store.view === 'cards' ? 'rows' : 'grid');
@@ -32,14 +34,15 @@ function drawCrumb() {
     ? path.map((t, i) => i === path.length - 1
         ? `<span class="cur" dir="auto">${esc(t.name)}</span>`
         : `<button class="crumb-link" data-jump="${t.id}" dir="auto" title="Open ${esc(t.name)}">${esc(t.name)}</button>`).join('<span class="sep">/</span>')
-    : `<span class="cur">${store.favView ? 'Favorites' : 'All notes'}</span>`;
+    : `<span class="cur">${store.favView ? 'Favorites' : store.appsView ? 'Appointments' : 'All notes'}</span>`;
 }
 
 function drawTabs(top) {
   $('tabs').style.borderBottomColor = top ? top.color : 'var(--line)';
   $('tabs').innerHTML =
-    `<button class="tab all ${store.sel || store.favView ? '' : 'on'}" data-top="" aria-pressed="${!store.sel && !store.favView}">All</button>` +
+    `<button class="tab all ${onAllNotes() ? 'on' : ''}" data-top="" aria-pressed="${onAllNotes()}">All</button>` +
     `<button class="tab fav ${store.favView ? 'on' : ''}" id="favTab" aria-pressed="${store.favView}">${icon('heart')}Favorites</button>` +
+    `<button class="tab fav appt ${store.appsView ? 'on' : ''}" id="appsTab" aria-pressed="${store.appsView}">${icon('calendar')}Appointments</button>` +
     tops().map(t => `<button class="tab ${top && t.id == top.id ? 'on' : ''}" data-top="${t.id}" aria-pressed="${!!top && t.id == top.id}" style="--c:${t.color}">${esc(t.name)}</button>`).join('') +
     `<button class="tab add" id="tabAdd" aria-label="Manage folders">${icon('folder')}</button>`;
 }
@@ -59,7 +62,7 @@ function drawSubs(top) {
 
 /* All notes (no search, not Favorites): the list of main folders, not the notes */
 function foldersOnly() {
-  return !store.sel && !store.favView && !store.full && store.query.trim() === '';
+  return onAllNotes() && !store.full && store.query.trim() === '';
 }
 
 function folderCards(list = tops()) {
@@ -75,6 +78,7 @@ function folderCards(list = tops()) {
 }
 
 function drawList(notes) {
+  if (store.appsView) { $('list').innerHTML = appointmentsHTML(); return; }
   if (foldersOnly()) { $('list').innerHTML = folderCards(); return; }
   const inner = store.sel && !store.full && store.query.trim() === '' ? kids(store.sel) : [];   // sub-folders of the open folder
   const head = inner.length ? folderCards(inner) : '';

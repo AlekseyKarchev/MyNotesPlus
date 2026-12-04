@@ -43,6 +43,8 @@ tags:
   - name: Notes
   - name: Transcripts
     description: Text of the video behind a YouTube / Facebook link, and the search inside it
+  - name: Appointments
+    description: Meetings and doctor visits with a reminder (a message in the app and an e-mail)
   - name: Export
   - name: Files
 
@@ -648,6 +650,125 @@ paths:
                     additionalProperties:
                       $ref: "#/components/schemas/TranscriptState"
 
+  /api/appointments:
+    get:
+      tags: [Appointments]
+      summary: All appointments of the user, the reminder e-mail address, and whether the server can send e-mail
+      operationId: listAppointments
+      responses:
+        "200":
+          description: Oldest meeting first
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  appointments: {type: array, items: {$ref: "#/components/schemas/Appointment"}}
+                  email: {type: string, description: Where the reminders are e-mailed, empty = nowhere}
+                  email_enabled: {type: boolean, description: The server has SMTP settings}
+                  now: {type: string, description: Server time (UTC)}
+    post:
+      tags: [Appointments]
+      summary: Add an appointment
+      operationId: createAppointment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/AppointmentInput"}
+      responses:
+        "201": {description: Created, content: {application/json: {schema: {$ref: "#/components/schemas/Id"}}}}
+        "400": {description: A field is wrong, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+  /api/appointments/{id}:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer}}
+    put:
+      tags: [Appointments]
+      summary: Change an appointment (a new time or reminder makes the reminder come again)
+      operationId: changeAppointment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/AppointmentInput"}
+      responses:
+        "200": {description: Saved}
+        "400": {description: A field is wrong, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+        "404": {description: Not found (or not yours), content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+    delete:
+      tags: [Appointments]
+      summary: Delete an appointment
+      operationId: deleteAppointment
+      responses:
+        "200": {description: Deleted}
+        "404": {description: Not found (or not yours), content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+  /api/appointments/{id}/done:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer}}
+    post:
+      tags: [Appointments]
+      summary: Mark as done (no more reminders) or not done
+      operationId: doneAppointment
+      requestBody:
+        content:
+          application/json:
+            schema: {type: object, properties: {done: {type: boolean, default: true}}}
+      responses:
+        "200": {description: Saved}
+        "404": {description: Not found (or not yours), content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+  /api/appointments/{id}/dismiss:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer}}
+    post:
+      tags: [Appointments]
+      summary: Close the reminder message (until the time or the reminder is changed)
+      operationId: dismissAppointment
+      responses:
+        "200": {description: Closed}
+        "404": {description: Not found (or not yours), content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+  /api/reminders/due:
+    get:
+      tags: [Appointments]
+      summary: Reminders whose time has come (the page asks every minute and shows them on top)
+      operationId: dueReminders
+      responses:
+        "200":
+          description: Not done, not closed, and the meeting is less than a day behind
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  due: {type: array, items: {$ref: "#/components/schemas/Appointment"}}
+  /api/appointment-settings:
+    get:
+      tags: [Appointments]
+      summary: The e-mail address for reminders
+      operationId: getAppointmentSettings
+      responses:
+        "200": {description: The address, content: {application/json: {schema: {type: object, properties: {email: {type: string}, email_enabled: {type: boolean}}}}}}
+    put:
+      tags: [Appointments]
+      summary: Set the e-mail address that gets the reminders (empty = no e-mails)
+      operationId: saveAppointmentSettings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [email], properties: {email: {type: string, maxLength: 254}}}
+      responses:
+        "200": {description: Saved}
+        "400": {description: Not an e-mail address, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+  /api/appointment-settings/test:
+    post:
+      tags: [Appointments]
+      summary: Send a test e-mail to the saved address
+      operationId: testAppointmentMail
+      responses:
+        "200": {description: Sent}
+        "400": {description: No address saved yet, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+        "502": {description: The mail server did not accept it (the text says why), content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+
   /api/search:
     get:
       tags: [Transcripts]
@@ -881,6 +1002,37 @@ components:
         error: {type: string}
         text: {type: string}
         updated: {type: string, description: UTC time}
+    Appointment:
+      type: object
+      properties:
+        id: {type: integer}
+        title: {type: string}
+        kind: {type: string, enum: [doctor, meeting, other]}
+        starts_at: {type: string, example: "2030-12-24T08:30:00Z", description: UTC}
+        tz: {type: string, example: Asia/Jerusalem, description: The time zone the time was chosen in}
+        date: {type: string, example: "2030-12-24", description: Local date (in tz), for the form}
+        time: {type: string, example: "10:30", description: Local time (in tz), for the form}
+        address: {type: string}
+        phone: {type: string}
+        comment: {type: string, description: Plain text}
+        remind_minutes: {type: integer, nullable: true, description: Minutes before the start; null = no reminder}
+        done: {type: boolean}
+        dismissed: {type: boolean, description: The message was closed}
+        emailed: {type: boolean, description: The reminder e-mail was sent}
+        created: {type: string}
+    AppointmentInput:
+      type: object
+      required: [title, date, time]
+      properties:
+        title: {type: string, minLength: 1, maxLength: 200}
+        kind: {type: string, enum: [doctor, meeting, other], default: other}
+        date: {type: string, example: "2030-12-24"}
+        time: {type: string, example: "10:30"}
+        tz: {type: string, example: Asia/Jerusalem, default: UTC, description: IANA time zone of date and time}
+        address: {type: string, maxLength: 300}
+        phone: {type: string, maxLength: 40, description: "Digits, + - ( ) * # . and spaces"}
+        comment: {type: string, maxLength: 2000}
+        remind_minutes: {type: integer, nullable: true, minimum: 0, maximum: 86400, description: Minutes before the start; null = no reminder}
     Error:
       type: object
       required: [error]

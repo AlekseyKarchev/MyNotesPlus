@@ -3,7 +3,7 @@ import { $ } from './dom.js';
 import { Api } from './api.js';
 import { store, saveView } from './state.js';
 import { topOf, descendantIds } from './selectors.js';
-import { selectFolder, jumpTo, showFavorites } from './nav.js';
+import { selectFolder, jumpTo, showFavorites, showAppointments } from './nav.js';
 import { render } from './render.js';
 import { load } from './data.js';
 import { openEditor, initEditor, removeNote } from './editor.js';
@@ -18,6 +18,7 @@ import { copyNote, paste } from './clipboard.js';
 import { initDnd } from './dnd.js';
 import { openTranscript, initTranscriptDialog } from './transcriptDialog.js';
 import { initTranscripts, searchTranscripts, startTranscript } from './transcripts.js';
+import { initAppointments, openAppointment } from './appointments.js';
 import { openExport, initExport, downloadNote } from './export.js';
 
 async function toggleFavorite(id) {
@@ -32,6 +33,7 @@ async function toggleFavorite(id) {
 
 $('tabs').addEventListener('click', e => {
   if (e.target.closest('#favTab')) return showFavorites();
+  if (e.target.closest('#appsTab')) return showAppointments();
   if (e.target.closest('#tabAdd')) return openFolders();
   const b = e.target.closest('[data-top]');
   if (!b) return;
@@ -120,8 +122,9 @@ $('dExport').onclick = exportCurrent;
 $('bExport').onclick = exportCurrent;
 $('bPaste').onclick = paste;
 $('dPaste').onclick = paste;
-$('bNew').onclick = () => openEditor(null);
-$('dNew').onclick = () => openEditor(null);
+const newItem = () => store.appsView ? openAppointment(null) : openEditor(null);   // + on the Appointments page adds an appointment
+$('bNew').onclick = newItem;
+$('dNew').onclick = newItem;
 
 /* full screen presentation */
 function setFull(on) {
@@ -150,6 +153,7 @@ initInline();
 initViewer();
 initTranscripts();
 initTranscriptDialog();
+initAppointments();
 initDnd();
 initExport();
 initAccount();

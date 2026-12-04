@@ -7,6 +7,7 @@ import { render } from './render.js';
 export function selectFolder(id) {
   store.sel = id;
   store.favView = false;
+  store.appsView = false;
   if (id) pathOf(id).forEach(t => store.open.add(t.id));
   render();
 }
@@ -15,7 +16,17 @@ export function selectFolder(id) {
 export function showFavorites() {
   store.sel = null;
   store.favView = true;
+  store.appsView = false;
   render();
+}
+
+/* the Appointments page */
+export function showAppointments() {
+  store.sel = null;
+  store.favView = false;
+  store.appsView = true;
+  render();
+  document.dispatchEvent(new Event('appointments:show'));
 }
 
 /* double-click: this folder becomes the main root of the left tree */

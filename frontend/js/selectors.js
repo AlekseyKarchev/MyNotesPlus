@@ -23,6 +23,8 @@ export function descendantIds(id, seen = new Set()) {
   return [id, ...kids(id).filter(k => !seen.has(k.id)).flatMap(k => descendantIds(k.id, seen))];
 }
 
+export const onAllNotes = () => !store.sel && !store.favView && !store.appsView;
+
 export function visibleNotes() {
   const q = store.query.trim().toLowerCase();
   const inside = store.sel ? new Set(descendantIds(store.sel)) : null;

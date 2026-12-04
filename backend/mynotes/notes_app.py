@@ -6,14 +6,17 @@ import subprocess
 from flask import Flask
 from werkzeug.middleware.proxy_fix import ProxyFix
 
+from .appointments_api import AppointmentsApi
 from .auth_api import AuthApi
 from .config import Config
 from .database import Database
 from .export_api import ExportApi
 from .http import fail
 from .login_throttle import LoginThrottle
+from .mailer import Mailer
 from .notes_api import NotesApi
 from .picture_store import PictureStore
+from .reminder_worker import ReminderWorker
 from .secret_key import load_secret_key
 from .site_routes import SiteRoutes
 from .transcriber import Transcriber
@@ -67,6 +70,10 @@ class NotesApp:
         self.worker = TranscriptWorker(db, Transcriber(config))
         TranscriptsApi(workspaces, self.worker).register(add)
         self.worker.start()
+        mailer = Mailer(config)
+        AppointmentsApi(workspaces, mailer).register(add)
+        self.reminders = ReminderWorker(db, mailer)
+        self.reminders.start()
         SiteRoutes(workspaces, config.FRONTEND_DIR, config.UPLOAD_DIR, config.SPEC_FILE).register(add)
         self._add_headers()
         self._add_error_handlers()

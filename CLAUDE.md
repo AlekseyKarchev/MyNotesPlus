@@ -103,6 +103,12 @@ on the free host (256 MB), extra packages in `backend/requirements-transcripts.t
 filtered in the browser + `/api/search` hits (`store.hits`). Tests: `backend/tests/test_transcripts.py` (fake Transcriber, no network).
 The project's `.venv` has the packages; its `pip` script has a stale path after the folder move: use `.venv/bin/python -m pip`.
 
+## Appointments (docs/APPOINTMENTS.md)
+Page "Appointments" (store.appsView, like favView): table `appointments` (own `user_id`, UTC `starts_at` + `tz`, ONE reminder `remind_minutes`,
+flags dismissed / emailed / done), `appointment_settings(user_id, email)` = ONE reminder address per user (0 = single-user mode).
+The page polls `/api/reminders/due` every minute and shows a bar on top. E-mail: `Mailer` (any SMTP, env `MYNOTES_SMTP_*`, off when empty),
+`ReminderWorker` thread (every minute, retry after 10 min), `manage_reminders.py send` for scheduled tasks on alwaysdata. Not built: repeats, several reminders, push when closed.
+
 ## Rules the code follows (keep them)
 - The server never trusts types: ids must be whole numbers in SQLite range (validation.py `is_id`), JSON bodies must be objects,
   text fields must be text. Anything else is a 400, never a 500. Folder trees are walked with a "seen" guard (a broken tree must not hang).

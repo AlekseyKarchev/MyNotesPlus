@@ -13,6 +13,10 @@ export const store = {
   view: savedView(),
   full: false,
   favView: false,       // the Favorites page: only notes with a heart (sel is null then)
+  appsView: false,      // the Appointments page (sel is null then)
+  appointments: [],
+  mail: {email: '', enabled: false},   // where reminders are e-mailed, and whether the server can send e-mail
+  due: [],              // reminders whose time has come (shown on top of the page)
   query: '',
   hits: new Map(),      // notes whose transcript contains the search words: note id -> found fragment
   user: null,           // who is logged in (null in the single-user mode at home)

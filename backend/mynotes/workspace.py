@@ -1,5 +1,6 @@
 from flask import g
 
+from .appointment_repository import AppointmentRepository
 from .duplicator import Duplicator
 from .exporter import Exporter
 from .note_repository import NoteRepository
@@ -15,6 +16,7 @@ class Workspace:
         self.types = TypeRepository(db, user_id)
         self.notes = NoteRepository(db, user_id)
         self.transcripts = TranscriptRepository(db, user_id)
+        self.appointments = AppointmentRepository(db, user_id)
         self.pictures = pictures
         self.duplicator = Duplicator(self.types, self.notes, pictures)
         self.exporter = Exporter(self.types, self.notes, config.FONT_DIR, config.UPLOAD_DIR)
