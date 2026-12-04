@@ -240,7 +240,8 @@
 <dialog id="appt" aria-label="Appointment"><div class="sheet">
   <h2><span id="aTitleBar">New appointment</span><button class="ib" data-close aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></h2>
   <input class="field" id="aTitle" placeholder="What (for example Dr. Cohen)" dir="auto" maxlength="200">
-  <select class="field" id="aKind" aria-label="Kind"><option value="doctor">Doctor</option><option value="meeting">Meeting</option><option value="other">Other</option></select>
+  <input class="field" id="aKind" list="aKinds" placeholder="Type (choose or write your own)" dir="auto" maxlength="40" autocomplete="off" aria-label="Type">
+  <datalist id="aKinds"><option value="Doctor"><option value="Dentist"><option value="Meeting"><option value="Lawyer"><option value="Bank"><option value="Other"></datalist>
   <div class="arow">
     <div><label for="aDate">Date</label><input class="field" id="aDate" type="date"></div>
     <div><label for="aTime">Time</label><input class="field" id="aTime" type="time"></div>
@@ -251,7 +252,7 @@
   <label for="aRemindN">Remind me before (empty = no reminder)</label>
   <div class="arow">
     <input class="field" id="aRemindN" type="number" min="0" max="1000" inputmode="numeric" placeholder="Number">
-    <select class="field" id="aRemindUnit" aria-label="Hours or days"><option value="hours">hours</option><option value="days">days</option></select>
+    <select class="field" id="aRemindUnit" aria-label="Hours or days"><option value="minutes">minutes</option><option value="hours">hours</option><option value="days">days</option></select>
   </div>
   <div class="btns">
     <button class="btn del" id="aDelete" aria-label="Delete appointment"><svg class="i"><use href="#i-trash"/></svg></button>

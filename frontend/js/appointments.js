@@ -48,7 +48,7 @@ const escapeHtml = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').r
 function minutesFrom(n, unit) {
   const value = n.trim() === '' ? null : Math.round(Number(n));
   if (value === null || !Number.isFinite(value) || value < 0) return null;
-  return value * (unit === 'days' ? 1440 : 60);
+  return value * (unit === 'days' ? 1440 : unit === 'hours' ? 60 : 1);
 }
 
 export function openAppointment(id) {
@@ -56,7 +56,7 @@ export function openAppointment(id) {
   const a = id ? store.appointments.find(x => x.id === id) : null;
   $('aTitleBar').textContent = a ? 'Edit appointment' : 'New appointment';
   $('aTitle').value = a ? a.title : '';
-  $('aKind').value = a ? a.kind : 'doctor';
+  $('aKind').value = a ? a.kind : 'Doctor';
   const soon = new Date(Date.now() + 86400000);
   $('aDate').value = a ? a.date : `${soon.getFullYear()}-${String(soon.getMonth() + 1).padStart(2, '0')}-${String(soon.getDate()).padStart(2, '0')}`;
   $('aTime').value = a ? a.time : '09:00';
@@ -65,8 +65,8 @@ export function openAppointment(id) {
   $('aComment').value = a ? a.comment : '';
   let n = '', unit = 'hours';
   if (a && a.remind_minutes !== null) {
-    unit = a.remind_minutes % 1440 === 0 && a.remind_minutes > 0 ? 'days' : 'hours';
-    n = String(Math.round(a.remind_minutes / (unit === 'days' ? 1440 : 60)));
+    unit = a.remind_minutes > 0 && a.remind_minutes % 1440 === 0 ? 'days' : a.remind_minutes > 0 && a.remind_minutes % 60 === 0 ? 'hours' : 'minutes';
+    n = String(a.remind_minutes / (unit === 'days' ? 1440 : unit === 'hours' ? 60 : 1));
   } else if (!a) { n = '1'; unit = 'days'; }     // a new one: remind a day before, delete the number for no reminder
   $('aRemindN').value = n;
   $('aRemindUnit').value = unit;
@@ -83,7 +83,7 @@ async function save() {
     address: $('aAddress').value, phone: $('aPhone').value, comment: $('aComment').value,
     remind_minutes: remind === '' ? null : minutesFrom(remind, $('aRemindUnit').value),
   };
-  if (remind !== '' && body.remind_minutes === null) return toast('Reminder: enter a number of hours or days');
+  if (remind !== '' && body.remind_minutes === null) return toast('Reminder: enter a number of minutes, hours or days');
   $('aSave').disabled = true;
   try {
     await Api.saveAppointment(editing, body);

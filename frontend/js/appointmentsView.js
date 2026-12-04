@@ -2,8 +2,18 @@
 import { icon, esc } from './dom.js';
 import { store } from './state.js';
 
-const KINDS = {doctor: 'Doctor', meeting: 'Meeting', other: 'Other'};
-const COLORS = {doctor: '#1D9E75', meeting: '#378ADD', other: '#7F77DD'};
+const COLORS = {doctor: '#1D9E75', dentist: '#1D9E75', meeting: '#378ADD', other: '#7F77DD'};
+const PALETTE = ['#D4537E', '#BA7517', '#D85A30', '#639922', '#E24B4A', '#378ADD', '#1D9E75', '#7F77DD'];
+/* a known type has its color; any other word gets one of the palette colors, always the same for the same word */
+const kindColor = kind => {
+  const key = (kind || 'other').trim().toLowerCase();
+  if (COLORS[key]) return COLORS[key];
+  let sum = 0;
+  for (const ch of key) sum = (sum * 31 + ch.charCodeAt(0)) % 997;
+  return PALETTE[sum % PALETTE.length];
+};
+
+const label = kind => { const k = (kind || 'other').trim(); return k.charAt(0).toUpperCase() + k.slice(1); };
 
 export const isPast = a => new Date(a.starts_at) < new Date();
 export const upcomingCount = () => store.appointments.filter(a => !a.done && !isPast(a)).length;
@@ -18,6 +28,7 @@ export function whenText(a) {
 export function remindText(minutes) {
   if (minutes === null || minutes === undefined) return '';
   if (minutes === 0) return 'Reminder at the start';
+  if (minutes === 1) return 'Reminder 1 minute before';
   if (minutes % 1440 === 0) return `Reminder ${minutes / 1440} day${minutes === 1440 ? '' : 's'} before`;
   if (minutes % 60 === 0) return `Reminder ${minutes / 60} hour${minutes === 60 ? '' : 's'} before`;
   return `Reminder ${minutes} min before`;
@@ -36,9 +47,9 @@ const mapLink = address => 'https://www.google.com/maps/search/?api=1&query=' + 
 
 function cardHTML(a) {
   const past = group(a) === 'Past';
-  return `<article class="appt-card ${a.done ? 'done' : ''} ${past ? 'past' : ''}" style="--c:${COLORS[a.kind] || COLORS.other}" data-appt="${a.id}">
+  return `<article class="appt-card ${a.done ? 'done' : ''} ${past ? 'past' : ''}" style="--c:${kindColor(a.kind)}" data-appt="${a.id}">
     <div class="appt-main">
-      <span class="badge">${esc(KINDS[a.kind] || KINDS.other)}</span>
+      <span class="badge" dir="auto">${esc(label(a.kind))}</span>
       <div class="appt-when">${esc(whenText(a))}</div>
       <h3 dir="auto">${esc(a.title)}</h3>
       ${a.address ? `<a class="appt-line" href="${mapLink(a.address)}" target="_blank" rel="noopener" dir="auto">${icon('pin')}<span>${esc(a.address)}</span></a>` : ''}

@@ -96,6 +96,28 @@ The contract is `backend/openapi.yaml`. While the server runs it is at
 `http://localhost:5001/api/openapi.yaml`. To see it as a Swagger page, paste the file into
 https://editor.swagger.io (online) or open it in the OpenAPI plugin of PyCharm.
 
+## Appointments and reminder e-mails
+
+Page **Appointments** (left list, or a tab on the phone): a title, a type (Doctor, Dentist, Meeting ... or your own word), date, time, address, phone, comments and a reminder
+"N minutes / hours / days before". When the time comes a green message appears on top of the app (it must be open), and one e-mail goes to the address in **Account**.
+
+To get the e-mails you need a sender, any free SMTP service. Short version with **Brevo** (300 e-mails a day, free):
+
+1. Register at https://www.brevo.com. Add and verify a sender address (Senders), then make an **SMTP key** (SMTP & API -> SMTP). Note the *Login* (`...@smtp-brevo.com`).
+2. Create the file `data/mail.env` (it is not in git; never share it):
+
+        MYNOTES_SMTP_HOST=smtp-relay.brevo.com
+        MYNOTES_SMTP_PORT=587
+        MYNOTES_SMTP_SECURITY=starttls
+        MYNOTES_SMTP_USER=<Login from Brevo>
+        MYNOTES_SMTP_FROM=<the verified sender address>
+        MYNOTES_SMTP_PASSWORD=<the whole SMTP key>
+
+3. Restart the app. In **Account** write your e-mail address and press **Send test**.
+
+Gmail with an app password also works (`smtp.gmail.com`), but Google sometimes closes the connection from a new account or a company network. Details, other services,
+the scheduled task for alwaysdata and troubleshooting: [docs/APPOINTMENTS.md](docs/APPOINTMENTS.md).
+
 ## Transcripts of YouTube / Facebook links
 A note with such a link has a speech-bubble button: it makes a text of the video (YouTube subtitles, or Whisper speech
 recognition on your computer) and the search box then finds words said in the video. Install the extra packages

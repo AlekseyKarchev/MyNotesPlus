@@ -1007,7 +1007,7 @@ components:
       properties:
         id: {type: integer}
         title: {type: string}
-        kind: {type: string, enum: [doctor, meeting, other]}
+        kind: {type: string, description: "The type: any short word (Doctor, Dentist, Meeting ...)"}
         starts_at: {type: string, example: "2030-12-24T08:30:00Z", description: UTC}
         tz: {type: string, example: Asia/Jerusalem, description: The time zone the time was chosen in}
         date: {type: string, example: "2030-12-24", description: Local date (in tz), for the form}
@@ -1025,7 +1025,7 @@ components:
       required: [title, date, time]
       properties:
         title: {type: string, minLength: 1, maxLength: 200}
-        kind: {type: string, enum: [doctor, meeting, other], default: other}
+        kind: {type: string, maxLength: 40, default: other, description: "The type: any short word (Doctor, Dentist, Lawyer, Meeting ...)"}
         date: {type: string, example: "2030-12-24"}
         time: {type: string, example: "10:30"}
         tz: {type: string, example: Asia/Jerusalem, default: UTC, description: IANA time zone of date and time}

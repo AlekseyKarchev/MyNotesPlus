@@ -73,10 +73,12 @@ class AppointmentTests(unittest.TestCase):
 
     def test_bad_input_is_a_400(self):
         for bad in (self.body(title=""), self.body(title=5), self.body(date="tomorrow"), self.body(time="25:99"), self.body(tz="Mars/Base"),
-                    self.body(kind="party"), self.body(phone="call me"), self.body(remind_minutes=-5), self.body(remind_minutes="1"),
+                    self.body(kind="x" * 41), self.body(kind=5), self.body(phone="call me"), self.body(remind_minutes=-5), self.body(remind_minutes="1"),
                     self.body(remind_minutes=True), self.body(title="x" * 201), self.body(comment="x" * 2001)):
             self.assertEqual(self.client.post("/api/appointments", json=bad).status_code, 400, bad)
         self.assertEqual(self.client.post("/api/appointments", json=[1]).status_code, 400)
+        self.assertEqual(self.client.post("/api/appointments", json=self.body(kind="Dentist")).status_code, 201)      # the type is any short word
+        self.assertEqual(self.client.post("/api/appointments", json=self.body(kind="")).status_code, 201)
         self.assertEqual(self.client.post("/api/appointments", json=self.body(remind_minutes=None)).status_code, 201)   # no reminder is fine
 
     def test_reminder_is_due_only_when_its_time_has_come(self):

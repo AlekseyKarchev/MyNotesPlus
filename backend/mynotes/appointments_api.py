@@ -65,9 +65,10 @@ class AppointmentsApi(WorkspaceApi):
         if error or not PHONE.match(phone):
             return None, fail("Phone may have digits, + - ( ) and spaces only")
         fields["phone"] = phone
-        fields["kind"] = body.get("kind") or "other"
-        if fields["kind"] not in AppointmentRepository.KINDS:
-            return None, fail("Unknown kind")
+        fields["kind"], error = self._text(body, "kind", 40)       # any short word: Doctor, Dentist, Lawyer, Meeting ...
+        if error:
+            return None, fail(error.replace("Kind", "Type"))
+        fields["kind"] = fields["kind"] or "other"
         tz = body.get("tz") or "UTC"
         if not isinstance(tz, str) or not isinstance(body.get("date"), str) or not isinstance(body.get("time"), str):
             return None, fail("Choose the date and the time")

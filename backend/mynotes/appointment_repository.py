@@ -8,7 +8,6 @@ class AppointmentRepository:
     """Meetings, doctor visits and so on of ONE user. Times are stored in UTC together with the time zone the person used,
     so a reminder is right after a clock change or a trip."""
 
-    KINDS = ("doctor", "meeting", "other")
     MAX_REMIND_MINUTES = 60 * 24 * 60            # 60 days
 
     def __init__(self, db, user_id=None):

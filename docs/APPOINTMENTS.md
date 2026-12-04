@@ -1,7 +1,7 @@
 # Appointments (meetings, doctor visits ...)
 
-Page **Appointments** (left list, or the tab on the phone). Every appointment has: title, kind (doctor / meeting / other), date, time,
-address, phone, comments and a **reminder**: a number of hours or days before the start (empty = no reminder).
+Page **Appointments** (left list, or the tab on the phone). Every appointment has: title, type (choose Doctor, Dentist, Meeting, Lawyer, Bank, Other or write your own word), date, time,
+address, phone, comments and a **reminder**: a number of minutes, hours or days before the start (empty = no reminder).
 
 - Tap the address to open it on the map, tap the phone number to call. The check mark = done, the pencil = edit, the bin = delete (asks Yes / No).
 - The list is grouped: Today, Tomorrow, This week, Later, Past. Past and done ones are pale.
@@ -28,10 +28,15 @@ The server needs a mail service. Any **free SMTP** works; the settings are envir
 | `MYNOTES_SMTP_PASSWORD` | its password |
 | `MYNOTES_SMTP_FROM` | the sender address (empty = the user) |
 
+### The settings file
+Put the settings in the file `data/mail.env` (one `NAME=value` per line, it is read when the app starts, it is NOT in git, never share it).
+Real environment variables override it. The recipient is not in this file: it is the e-mail address in **Account**.
+
 ### Free options
-- **Gmail** (simplest, free): turn on 2-step verification in your Google account, then create an **app password** (Google Account -> Security -> App passwords).
+- **Brevo** (recommended here): 300 e-mails a day, free. Register at brevo.com; Senders -> add your address and confirm it with the code; SMTP & API -> SMTP -> Generate a new SMTP key.
+  `smtp-relay.brevo.com`, port 587, user = the Login shown there (`...@smtp-brevo.com`), password = the whole key, `MYNOTES_SMTP_FROM` = the verified sender address.
+- **Gmail** (free): turn on 2-step verification in your Google account, then create an **app password** (Google Account -> Security -> App passwords).
   `smtp.gmail.com`, port 587, user = your Gmail address, password = the 16-letter app password. About 500 e-mails a day.
-- **Brevo** (free plan, 300 e-mails a day): make an account, SMTP & API -> SMTP keys. `smtp-relay.brevo.com`, port 587.
 - Mailjet, SMTP2GO and others with a free plan work the same way.
 
 At home:
@@ -58,3 +63,11 @@ Repeating appointments, several reminders for one appointment, e-mail to other p
 `appointment_repository.py` (table `appointments`, time zones, what is due), `appointments_api.py` (routes, checks), `mailer.py` (SMTP),
 `reminder_worker.py` (the e-mail sender), `manage_reminders.py` (one round from a scheduled task), frontend `appointments.js`,
 `appointmentsView.js`. Tests: `backend/tests/test_appointments.py` (fake mailer, no network).
+
+## If the e-mail does not arrive
+- Account -> **Send test** shows the reason. "refused the user name or password" = wrong login or key (Brevo: the login is `...@smtp-brevo.com`, the password is the whole SMTP key).
+- Check the Spam folder. In Brevo (Transactional -> Logs) you can see if the mail was accepted and delivered. An unverified sender, or a `MYNOTES_SMTP_FROM` that is not the verified one, makes Brevo drop the mail.
+- A failed send is not shown in the log. The app waits 10 minutes and tries again; the appointment is marked "sent" only when the mail server accepted the mail.
+- `CERTIFICATE_VERIFY_FAILED` on a Mac with python.org Python: the package `certifi` (in `requirements.txt`) fixes it, the mailer uses it by itself.
+- Gmail may close the connection right at the login (`Connection unexpectedly closed`) for a new account or from a company network. Use Brevo then.
+- Appointments with a reminder are checked every minute, and only while the app is running. Changing the time or the reminder of an appointment sends its e-mail again.

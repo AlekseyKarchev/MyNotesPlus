@@ -3,6 +3,15 @@ import ssl
 from email.message import EmailMessage
 
 
+def _tls():
+    """TLS settings that check the mail server. Some Pythons (macOS python.org) have no root certificates: then certifi's list is used."""
+    try:
+        import certifi
+        return ssl.create_default_context(cafile=certifi.where())
+    except ImportError:
+        return ssl.create_default_context()
+
+
 class MailError(Exception):
     """The e-mail could not be sent (one sentence the person can understand)."""
 
@@ -28,12 +37,12 @@ class Mailer:
         message.set_content(body)
         try:
             if self.config.SMTP_SECURITY == "ssl":
-                server = smtplib.SMTP_SSL(self.config.SMTP_HOST, self.config.SMTP_PORT, timeout=20, context=ssl.create_default_context())
+                server = smtplib.SMTP_SSL(self.config.SMTP_HOST, self.config.SMTP_PORT, timeout=20, context=_tls())
             else:
                 server = smtplib.SMTP(self.config.SMTP_HOST, self.config.SMTP_PORT, timeout=20)
             with server:
                 if self.config.SMTP_SECURITY != "ssl":
-                    server.starttls(context=ssl.create_default_context())
+                    server.starttls(context=_tls())
                 if self.config.SMTP_USER:
                     server.login(self.config.SMTP_USER, self.config.SMTP_PASSWORD)
                 server.send_message(message)

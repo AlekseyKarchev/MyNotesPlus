@@ -94,6 +94,28 @@
 `http://localhost:5001/api/openapi.yaml`. כדי לראות אותו כדף Swagger, הדביקו את הקובץ ב-
 https://editor.swagger.io (אונליין) או פתחו אותו בתוסף OpenAPI של PyCharm.
 
+## פגישות ומיילי תזכורת
+
+הדף **Appointments** (הרשימה בצד, או לשונית בטלפון): כותרת, סוג (Doctor, Dentist, Meeting ... או מילה משלכם), תאריך, שעה, כתובת, טלפון, הערות ותזכורת
+"N דקות / שעות / ימים מראש". כשהזמן מגיע מופיעה הודעה ירוקה בראש האפליקציה (היא צריכה להיות פתוחה), ומייל אחד נשלח לכתובת שב-**Account**.
+
+כדי לקבל מיילים צריך שולח, כל שירות SMTP חינמי. בקצרה עם **Brevo** (300 מיילים ביום, בחינם):
+
+1. הירשמו ב-https://www.brevo.com. הוסיפו ואשרו כתובת שולח (Senders), ואז צרו **מפתח SMTP** (SMTP & API -> SMTP). שימו לב ל-*Login* (`...@smtp-brevo.com`).
+2. צרו את הקובץ `data/mail.env` (הוא לא נכנס ל-git, אל תשתפו אותו):
+
+        MYNOTES_SMTP_HOST=smtp-relay.brevo.com
+        MYNOTES_SMTP_PORT=587
+        MYNOTES_SMTP_SECURITY=starttls
+        MYNOTES_SMTP_USER=<ה-Login מ-Brevo>
+        MYNOTES_SMTP_FROM=<כתובת השולח המאושרת>
+        MYNOTES_SMTP_PASSWORD=<כל מפתח ה-SMTP>
+
+3. הפעילו מחדש את האפליקציה. ב-**Account** כתבו את כתובת המייל שלכם ולחצו **Send test**.
+
+גם Gmail עם סיסמת אפליקציה מתאים (`smtp.gmail.com`), אבל לפעמים Google סוגר את החיבור מחשבון חדש או מרשת של חברה. פרטים, שירותים נוספים,
+משימה מתוזמנת ב-alwaysdata ופתרון תקלות: [docs/APPOINTMENTS.md](docs/APPOINTMENTS.md).
+
 ## תמלול קישורי YouTube / Facebook
 
 בפתק עם קישור כזה יש כפתור בועת דיבור: הוא יוצר טקסט מהסרטון (כתוביות YouTube או זיהוי דיבור Whisper
