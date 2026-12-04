@@ -6,7 +6,15 @@ import { render } from './render.js';
 /* select a folder (null = All notes) and open its branch in the tree */
 export function selectFolder(id) {
   store.sel = id;
+  store.favView = false;
   if (id) pathOf(id).forEach(t => store.open.add(t.id));
+  render();
+}
+
+/* the Favorites page: all notes that have a heart */
+export function showFavorites() {
+  store.sel = null;
+  store.favView = true;
   render();
 }
 

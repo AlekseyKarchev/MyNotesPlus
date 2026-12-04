@@ -1,8 +1,9 @@
 /* Starts the app and connects taps to the modules. */
 import { $ } from './dom.js';
+import { Api } from './api.js';
 import { store, saveView } from './state.js';
 import { topOf, descendantIds } from './selectors.js';
-import { selectFolder, jumpTo } from './nav.js';
+import { selectFolder, jumpTo, showFavorites } from './nav.js';
 import { render } from './render.js';
 import { load } from './data.js';
 import { openEditor, initEditor, removeNote } from './editor.js';
@@ -12,12 +13,25 @@ import { initSide } from './side.js';
 import { initInline } from './inline.js';
 import { initAccount, startSession } from './account.js';
 import { openViewer, initViewer } from './viewer.js';
+import { renameFolder, deleteFolder } from './folderActions.js';
 import { copyNote, paste } from './clipboard.js';
 import { initDnd } from './dnd.js';
+import { openTranscript, initTranscriptDialog } from './transcriptDialog.js';
 import { initTranscripts, searchTranscripts, startTranscript } from './transcripts.js';
 import { openExport, initExport, downloadNote } from './export.js';
 
+async function toggleFavorite(id) {
+  const n = store.notes.find(x => x.id === id);
+  if (!n) return;
+  try {
+    const {note} = await Api.patchNote(id, {favorite: !n.favorite});
+    store.notes[store.notes.findIndex(x => x.id === id)] = note;
+    render();
+  } catch { /* the server message is already on screen */ }
+}
+
 $('tabs').addEventListener('click', e => {
+  if (e.target.closest('#favTab')) return showFavorites();
   if (e.target.closest('#tabAdd')) return openFolders();
   const b = e.target.closest('[data-top]');
   if (!b) return;
@@ -38,13 +52,21 @@ $('list').addEventListener('click', e => {
     const pics = slide.parentElement.querySelector('.pics');
     return pics.scrollBy({left: +slide.dataset.slide * pics.clientWidth, behavior: 'smooth'});
   }
+  const rename = e.target.closest('[data-rename-folder]');
+  if (rename) return renameFolder(+rename.dataset.renameFolder);
+  const delFolder = e.target.closest('[data-delete-folder]');
+  if (delFolder) return deleteFolder(+delFolder.dataset.deleteFolder);
+  const folder = e.target.closest('[data-open-folder]');
+  if (folder) return selectFolder(+folder.dataset.openFolder);
+  const fav = e.target.closest('[data-fav]');
+  if (fav) return toggleFavorite(+fav.dataset.fav);
   const del = e.target.closest('[data-del]');
   if (del) return removeNote(+del.dataset.del);
   const transcript = e.target.closest('[data-transcript]');
   if (transcript) {
     const id = +transcript.dataset.transcript;
     const n = store.notes.find(x => x.id === id);
-    return n && n.transcript && n.transcript.status === 'done' ? openViewer(id, 0, true) : startTranscript(id);
+    return n && n.transcript && n.transcript.status !== 'error' ? openTranscript(id) : startTranscript(id);
   }
   const pdf = e.target.closest('[data-pdf-note]');
   if (pdf) return downloadNote(+pdf.dataset.pdfNote);
@@ -127,6 +149,7 @@ initSide();
 initInline();
 initViewer();
 initTranscripts();
+initTranscriptDialog();
 initDnd();
 initExport();
 initAccount();

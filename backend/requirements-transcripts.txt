@@ -3,3 +3,4 @@
 yt-dlp>=2026.1.1
 faster-whisper>=1.1.0
 certifi
+rapidocr>=3.0.0

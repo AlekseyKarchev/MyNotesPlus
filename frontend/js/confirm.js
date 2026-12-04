@@ -1,6 +1,11 @@
 /* A modal "are you sure?" window. Resolves true on OK, false on Cancel / Esc. */
 import { $ } from './dom.js';
 
+/* "Are you sure you want to delete <name>?" Yes / No. Resolves true only on Yes (No, Esc or a tap outside = false: nothing is deleted). */
+export function confirmDelete(name, text = '') {
+  return askConfirm({title: `Are you sure you want to delete "${name}"?`, text, ok: 'Yes, delete', cancel: 'No'});
+}
+
 export function askConfirm({title, text = '', ok = 'OK', cancel = 'Cancel'}) {
   return new Promise(resolve => {
     const dialog = $('confirm');

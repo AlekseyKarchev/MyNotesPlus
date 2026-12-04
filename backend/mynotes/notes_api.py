@@ -71,7 +71,7 @@ class NotesApi(WorkspaceApi):
         return jsonify({"ok": True})
 
     def patch(self, note_id):
-        """Change only the fields that are sent (JSON): title, type_id, link, comment."""
+        """Change only the fields that are sent (JSON): title, type_id, link, comment, favorite."""
         if not self.notes.exists(note_id):
             return fail("Note not found", 404)
         body = json_object()
@@ -97,6 +97,10 @@ class NotesApi(WorkspaceApi):
                 return fail("Link must be a web address (http or https)")
         if "comment" in body:
             fields["comment"] = CommentCleaner.clean(body["comment"] or "")
+        if "favorite" in body:
+            if not isinstance(body["favorite"], bool):
+                return fail("Favorite must be true or false")
+            fields["favorite"] = 1 if body["favorite"] else 0
         self.notes.update_fields(note_id, fields)
         return jsonify({"ok": True, "note": self.notes.get(note_id)})
 

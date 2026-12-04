@@ -1,7 +1,7 @@
 /* Draws the header, tabs, sub-folders and the list of notes. */
-import { $, icon, esc, fixLink } from './dom.js';
+import { $, icon, esc, fixLink, fmtDate } from './dom.js';
 import { store } from './state.js';
-import { byId, tops, kids, pathOf, topOf, labelOf, visibleNotes } from './selectors.js';
+import { byId, tops, kids, pathOf, topOf, labelOf, visibleNotes, descendantIds } from './selectors.js';
 import { drawSide } from './side.js';
 import { drawPaste } from './clipboard.js';
 import { transcriptButton, snippetLine } from './transcriptView.js';
@@ -10,7 +10,7 @@ export function render() {
   if (store.sel && !byId(store.sel)) store.sel = null;
   if (store.viewRoot && !byId(store.viewRoot)) store.viewRoot = null;
   const top = store.sel ? topOf(store.sel) : null;
-  const label = store.sel ? labelOf(store.sel) : 'All notes';
+  const label = store.sel ? labelOf(store.sel) : store.favView ? 'Favorites' : 'All notes';
   const notes = visibleNotes();
   $('htitle').textContent = label;
   $('hcount').textContent = notes.length;
@@ -32,13 +32,14 @@ function drawCrumb() {
     ? path.map((t, i) => i === path.length - 1
         ? `<span class="cur" dir="auto">${esc(t.name)}</span>`
         : `<button class="crumb-link" data-jump="${t.id}" dir="auto" title="Open ${esc(t.name)}">${esc(t.name)}</button>`).join('<span class="sep">/</span>')
-    : '<span class="cur">All notes</span>';
+    : `<span class="cur">${store.favView ? 'Favorites' : 'All notes'}</span>`;
 }
 
 function drawTabs(top) {
   $('tabs').style.borderBottomColor = top ? top.color : 'var(--line)';
   $('tabs').innerHTML =
-    `<button class="tab all ${store.sel ? '' : 'on'}" data-top="" aria-pressed="${!store.sel}">All</button>` +
+    `<button class="tab all ${store.sel || store.favView ? '' : 'on'}" data-top="" aria-pressed="${!store.sel && !store.favView}">All</button>` +
+    `<button class="tab fav ${store.favView ? 'on' : ''}" id="favTab" aria-pressed="${store.favView}">${icon('heart')}Favorites</button>` +
     tops().map(t => `<button class="tab ${top && t.id == top.id ? 'on' : ''}" data-top="${t.id}" aria-pressed="${!!top && t.id == top.id}" style="--c:${t.color}">${esc(t.name)}</button>`).join('') +
     `<button class="tab add" id="tabAdd" aria-label="Manage folders">${icon('folder')}</button>`;
 }
@@ -56,19 +57,47 @@ function drawSubs(top) {
     </div>`).join('');
 }
 
+/* All notes (no search, not Favorites): the list of main folders, not the notes */
+function foldersOnly() {
+  return !store.sel && !store.favView && !store.full && store.query.trim() === '';
+}
+
+function folderCards(list = tops()) {
+  if (!list.length) return '<div class="empty"><b>No folders yet</b>Tap the folder button to create the first one.</div>';
+  return `<div class="folders">${list.map(t => {
+    const ids = new Set(descendantIds(t.id));
+    const count = store.notes.filter(n => ids.has(n.type_id)).length;
+    const subs = kids(t.id).map(k => `<span class="fchip" dir="auto">${esc(k.name)}</span>`).join('');
+    return `<button class="fcard" style="--c:${t.color}" data-open-folder="${t.id}">
+      <span class="fname" dir="auto">${esc(t.name)}</span><span class="frename" role="button" tabindex="0" data-rename-folder="${t.id}" aria-label="Rename folder" title="Rename folder">${icon('edit')}</span><span class="frename fdelete" role="button" tabindex="0" data-delete-folder="${t.id}" aria-label="Delete folder" title="Delete folder">${icon('trash')}</span><span class="fcount">${count} ${count === 1 ? 'note' : 'notes'}</span>
+      ${subs ? `<span class="fsubs">${subs}</span>` : ''}</button>`;
+  }).join('')}</div>`;
+}
+
 function drawList(notes) {
+  if (foldersOnly()) { $('list').innerHTML = folderCards(); return; }
+  const inner = store.sel && !store.full && store.query.trim() === '' ? kids(store.sel) : [];   // sub-folders of the open folder
+  const head = inner.length ? folderCards(inner) : '';
+  drawNotes(notes, head);
+}
+
+function drawNotes(notes, head) {
   if (!notes.length) {
     const searching = store.query.trim() !== '';
-    $('list').innerHTML = searching
+    const noFavs = !searching && !store.sel && store.favView;
+    $('list').innerHTML = head + (searching
       ? '<div class="empty"><b>Nothing found</b>Try another word, or clear the search.</div>'
+      : noFavs
+        ? '<div class="empty"><b>No favorite notes yet</b>Tap the heart on a note to add it here.</div>'
+      : head ? ''
       : store.sel && store.notes.length
         ? '<div class="empty"><b>This folder is empty</b>Tap + to add a note here, or drag one onto it.</div>'
-        : '<div class="empty"><b>Nothing here yet</b>Tap the + button to add your first note.</div>';
+        : '<div class="empty"><b>Nothing here yet</b>Tap the + button to add your first note.</div>');
     return;
   }
-  $('list').innerHTML = store.view === 'cards'
+  $('list').innerHTML = head + (store.view === 'cards'
     ? `<div class="cards">${notes.map(cardHTML).join('')}</div>`
-    : `<div class="rows"><div class="row head"><span class="hb">Type</span><span class="hrt">Title and text</span><span class="hl">Link</span><span class="hp">Pictures</span><span class="ha"></span></div>${notes.map(rowHTML).join('')}</div>`;
+    : `<div class="rows"><div class="row head"><span class="hb">Type</span><span class="hrt">Title and text</span><span class="hl">Link</span><span class="hp">Pictures</span><span class="ha"></span></div>${notes.map(rowHTML).join('')}</div>`);
 }
 
 function cardHTML(n) {
@@ -88,12 +117,14 @@ function cardHTML(n) {
       <div class="comment editable" dir="auto" data-field="comment" data-id="${n.id}" title="Click to edit the text">${n.comment}</div>
       ${snippetLine(n)}
       <div class="acts">
+        <span class="cdate" title="Created">${fmtDate(n.created)}</span>
         ${n.link ? `<a class="ib" href="${esc(fixLink(n.link))}" target="_blank" rel="noopener" aria-label="Open link">${icon('link')}</a>` : ''}
+        <button class="ib fav ${n.favorite ? 'on' : ''}" data-fav="${n.id}" aria-pressed="${!!n.favorite}" aria-label="Favorite" title="Favorite">${icon('heart')}</button>
         ${transcriptButton(n)}
         <button class="ib" data-pdf-note="${n.id}" aria-label="Download PDF" title="Download PDF">${icon('download')}</button>
         <button class="ib" data-copy-note="${n.id}" aria-label="Copy note" title="Copy note">${icon('copy')}</button>
         <button class="ib" data-edit="${n.id}" aria-label="Edit note">${icon('edit')}</button>
-        <button class="ib desk" data-del="${n.id}" aria-label="Delete note">${icon('trash')}</button>
+        <button class="ib" data-del="${n.id}" aria-label="Delete note">${icon('trash')}</button>
       </div>
     </div></article>`;
 }
@@ -120,13 +151,16 @@ function rowHTML(n) {
       <span class="rtitle editable" dir="auto" data-field="title" data-id="${n.id}" title="Click to edit the title">${esc(n.title)}</span>
       ${preview ? `<span class="rprev editable" dir="auto" data-field="comment" data-id="${n.id}" title="Click to edit the text">${esc(preview)}</span>` : ''}
       ${snippetLine(n)}
+      <span class="cdate" title="Created">${fmtDate(n.created)}</span>
     </span>
     ${link}
     <span class="rpics">${thumbs}${more}</span>
     <span class="ract">
+      <button class="ib sm fav ${n.favorite ? 'on' : ''}" data-fav="${n.id}" aria-pressed="${!!n.favorite}" aria-label="Favorite" title="Favorite">${icon('heart')}</button>
       ${transcriptButton(n, true)}
       <button class="ib sm" data-pdf-note="${n.id}" aria-label="Download PDF" title="Download PDF">${icon('download')}</button>
       <button class="ib sm" data-copy-note="${n.id}" aria-label="Copy note" title="Copy note">${icon('copy')}</button>
+      <button class="ib sm" data-del="${n.id}" aria-label="Delete note" title="Delete note">${icon('trash')}</button>
       <button class="ib sm" data-max="${n.id}" aria-label="Open bigger" title="Open bigger">${icon('expand')}</button>
     </span>
   </div>`;

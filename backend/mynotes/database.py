@@ -30,6 +30,7 @@ class Database:
         type_id INTEGER NOT NULL REFERENCES types(id) ON DELETE CASCADE,
         link    TEXT NOT NULL DEFAULT '',
         comment TEXT NOT NULL DEFAULT '',
+        favorite INTEGER NOT NULL DEFAULT 0,
         created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
     CREATE TABLE IF NOT EXISTS pictures (
@@ -64,6 +65,9 @@ class Database:
         columns = [row["name"] for row in connection.execute("PRAGMA table_info(types)")]
         if "user_id" not in columns:
             connection.execute("ALTER TABLE types ADD COLUMN user_id INTEGER REFERENCES users(id) ON DELETE CASCADE")
+        note_columns = [row["name"] for row in connection.execute("PRAGMA table_info(notes)")]
+        if "favorite" not in note_columns:
+            connection.execute("ALTER TABLE notes ADD COLUMN favorite INTEGER NOT NULL DEFAULT 0")
         connection.execute("CREATE INDEX IF NOT EXISTS idx_types_user ON types(user_id)")
         connection.commit()
         self._rename_client_role(connection)

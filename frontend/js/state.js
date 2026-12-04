@@ -12,6 +12,7 @@ export const store = {
   sel: null,            // the selected folder at ANY depth (null = All notes)
   view: savedView(),
   full: false,
+  favView: false,       // the Favorites page: only notes with a heart (sel is null then)
   query: '',
   hits: new Map(),      // notes whose transcript contains the search words: note id -> found fragment
   user: null,           // who is logged in (null in the single-user mode at home)

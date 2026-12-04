@@ -2,8 +2,11 @@
   --paper:#F2F4F7; --card:#fff; --ink:#172033; --mute:#667085; --line:#DDE2EA; --danger:#C0352B;
   --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans Hebrew","Noto Sans",sans-serif;
 }
+:root{color-scheme:light dark}
+:root[data-theme="light"]{color-scheme:light}
+:root[data-theme="dark"]{color-scheme:dark;--paper:#0F141C; --card:#1A212D; --ink:#EDF0F5; --mute:#98A2B3; --line:#2A3342; --danger:#F08A82}
 @media (prefers-color-scheme:dark){
-  :root{--paper:#0F141C; --card:#1A212D; --ink:#EDF0F5; --mute:#98A2B3; --line:#2A3342; --danger:#F08A82}
+  :root:not([data-theme="light"]){--paper:#0F141C; --card:#1A212D; --ink:#EDF0F5; --mute:#98A2B3; --line:#2A3342; --danger:#F08A82}
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0}
@@ -31,6 +34,11 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .tab{flex:none;border:0;padding:9px 14px;border-radius:12px 12px 0 0;font-weight:500;white-space:nowrap;
   background:color-mix(in srgb,var(--c) 15%,var(--card));color:var(--ink)}
 .tab.on{background:var(--c);color:var(--on,#fff)}
+.tab.fav{display:inline-flex;align-items:center;gap:6px;--c:#D4537E;--on:#fff}
+.tab.fav:not(.on){background:none;color:var(--mute)}
+.tab.fav svg{width:16px;height:16px}
+.ib.fav.on{color:#D4537E;background:none}
+.ib.fav.on svg{fill:currentColor}
 .tab.all{--c:var(--ink);--on:var(--paper)}
 .tab.add{background:none;color:var(--mute);padding:9px 12px}
 .tabwrap{background:linear-gradient(var(--paper),var(--paper))}
@@ -487,4 +495,36 @@ mark{background:color-mix(in srgb,#F5C518 55%,transparent);color:inherit;border-
 .vtstate{margin:0;color:var(--mute)}
 .vttext{font-size:16px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere;max-height:none}
 #fTranscript{width:100%;resize:vertical;min-height:110px;line-height:1.5;margin-bottom:10px}
-.flabel{display:block;margin:12px 0 6px;color:var(--mute);font-size:13px}
+.flabel{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:12px 0 6px;color:var(--mute);font-size:13px}
+.linkbtn{border:0;background:none;color:var(--ink);text-decoration:underline;padding:6px 0;font-size:13px}
+#tdialog{width:min(900px,calc(100% - 32px));height:calc(100dvh - 32px);max-width:none;max-height:none;margin:auto;border-radius:18px;padding:0;overflow:auto}
+.tdtitle{font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.tdtext{flex:1;font-size:17px}
+.tdedit{flex:1;width:100%;min-height:50dvh;resize:none;line-height:1.6}
+.tdbtns{position:sticky;bottom:0;background:var(--card);padding:10px 0 4px;margin-top:auto}
+.tdbtns .btn{flex:1 1 auto;padding:0 14px}
+.tdbtns .btn.del{flex:none}
+@media (max-width:719px){#tdialog{width:100%;height:100dvh;border-radius:0}}
+.vttext a{color:var(--ink);text-decoration:underline;text-underline-offset:2px}
+
+/* All notes = the list of main folders */
+.folders{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.fcard{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:start;border:0;border-inline-start:6px solid var(--c);
+  background:color-mix(in srgb,var(--c) 10%,var(--card));color:var(--ink);border-radius:14px;padding:14px 16px;min-height:84px}
+.fcard:active{background:color-mix(in srgb,var(--c) 20%,var(--card))}
+.fname{font-weight:600;font-size:17px}
+.fcount{color:var(--mute);font-size:13px}
+.fsubs{display:flex;flex-wrap:wrap;gap:6px}
+.fchip{font-size:12px;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--c) 18%,var(--card))}
+.folders+.cards,.folders+.rows{margin-top:16px}
+.folders{margin-bottom:0}
+.cdate{color:var(--mute);font-size:12px}
+.acts .cdate{margin-inline-end:auto;align-self:center;padding-inline-start:2px}
+.rt .cdate{display:block;margin-top:2px}
+#vDate{margin:-4px 0 8px}
+.fcard{position:relative}
+.frename{position:absolute;top:8px;inset-inline-end:8px;width:32px;height:32px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:var(--mute)}
+.frename:hover,.frename:active{background:color-mix(in srgb,var(--c) 22%,var(--card));color:var(--ink)}
+.frename svg{width:16px;height:16px}
+.fdelete{inset-inline-end:44px}
+.fdelete:hover,.fdelete:active{color:var(--danger)}

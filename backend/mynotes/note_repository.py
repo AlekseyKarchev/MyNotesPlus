@@ -4,7 +4,7 @@ from .validation import is_id
 class NoteRepository:
     """Notes and their pictures of ONE user (a note belongs to the user who owns its folder)."""
 
-    COLUMNS = ("title", "type_id", "link", "comment")   # the only columns a partial update may touch
+    COLUMNS = ("title", "type_id", "link", "comment", "favorite")   # the only columns a partial update may touch
     MINE = "FROM notes n JOIN types t ON t.id = n.type_id WHERE t.user_id IS ?"
 
     def __init__(self, db, user_id=None, picture_url_prefix="/uploads/"):

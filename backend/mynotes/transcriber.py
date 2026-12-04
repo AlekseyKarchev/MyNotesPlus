@@ -6,6 +6,7 @@ import shutil
 import tempfile
 import threading
 
+from .screen_reader import ScreenReader
 from .video_link import VideoLink
 
 
@@ -28,6 +29,7 @@ class Transcriber:
         self.config = config
         self._model = None
         self._model_lock = threading.Lock()
+        self.screen = ScreenReader(config)
 
     # ---- the public method -----------------------------------------------
     def run(self, link):
@@ -46,8 +48,16 @@ class Transcriber:
                     raise TranscriptError("This link is a list of videos. Use a link to one video")
                 self._check_length(info)
                 found = self._captions(ydl, info) if platform == "youtube" else None
-                text, source, language = found or self._speech(url)
-                return self._with_page_text(info, text), source, language
+                problem = None
+                try:
+                    found = found or self._speech(url)
+                except TranscriptError as error:
+                    problem = error                      # the video may have no voice, but text on its picture
+                screen = self._screen(url, info)
+                if not found and not screen:
+                    raise problem
+                text, source, language = found or ("", "screen", "")
+                return self._with_page_text(info, text, screen), source, language
         except TranscriptError:
             raise
         except yt_dlp.utils.DownloadError as error:
@@ -72,7 +82,7 @@ class Transcriber:
         text = re.sub(r"[ \t]+", " ", (text or "").replace("\r", "")).strip()
         return text if len(text) <= limit else text[:limit].rstrip() + "…"
 
-    def _with_page_text(self, info, speech):
+    def _with_page_text(self, info, speech, screen=""):
         """Title, author, description (it holds the links) and top comments of the video page, then the speech."""
         parts = []
         title, author = self._clip(info.get("title"), 300), self._clip(info.get("uploader") or info.get("channel"), 120)
@@ -90,8 +100,32 @@ class Transcriber:
                 comments.append(f"- {self._clip(comment.get('author'), 60) or 'Someone'}: {body}")
         if comments:
             parts.append("Comments:\n" + "\n".join(comments))
-        parts.append("Speech:\n" + speech)
+        if screen:
+            parts.append("On screen:\n" + screen)
+        if speech:
+            parts.append("Speech:\n" + speech)
         return "\n\n".join(parts)
+
+    def _screen(self, url, info):
+        """The text drawn on the picture of the video. Never fails the transcript: no text is better than no transcript."""
+        if not self.screen.enabled() or not self.screen.available():
+            return ""
+        if (info.get("duration") or 0) / 60 > self.config.OCR_MAX_MINUTES:
+            return ""
+        try:
+            import yt_dlp
+            os.makedirs(self.config.TRANSCRIBE_WORK_DIR, exist_ok=True)
+            folder = tempfile.mkdtemp(dir=self.config.TRANSCRIBE_WORK_DIR)
+            try:
+                options = self._options(outtmpl=os.path.join(folder, "video.%(ext)s"), format="worst[height>=360]/best[height<=720]/worst")
+                with yt_dlp.YoutubeDL(options) as video:
+                    video.download([url])
+                files = glob.glob(os.path.join(folder, "video.*"))
+                return self.screen.read(files[0], info.get("duration")) if files else ""
+            finally:
+                shutil.rmtree(folder, ignore_errors=True)      # the video is never kept
+        except Exception:
+            return ""
 
     def _check_length(self, info):
         minutes = (info.get("duration") or 0) / 60

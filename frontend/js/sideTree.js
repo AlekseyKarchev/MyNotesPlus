@@ -7,9 +7,10 @@ import { byId, tops, kids, topOf, pathOf, descendantIds, depthOf, nextColor, MAX
 import { Api } from './api.js';
 import { load } from './data.js';
 import { openFolders } from './folders.js';
+import { renameFolder, deleteFolder } from './folderActions.js';
 import { copyFolder, paste, pasteLabel } from './clipboard.js';
 import { openExport } from './export.js';
-import { selectFolder, zoomTo, showMainRoot } from './nav.js';
+import { selectFolder, zoomTo, showMainRoot, showFavorites } from './nav.js';
 
 const countIn = ids => store.notes.filter(n => ids.includes(n.type_id)).length;
 
@@ -24,6 +25,8 @@ function nodeHTML(t, level) {
   const row = `<div class="srow lvl ${t.id == store.sel ? 'on' : ''}" style="--d:${level - 1}" draggable="true" data-drag-folder="${t.id}" data-drop-folder="${t.id}">
       ${toggle}
       <button class="sname" data-sel="${t.id}" dir="auto" title="Double-click to open as the main root">${level === 1 ? '<span class="dot"></span>' : ''}${esc(t.name)}</button>
+      <button class="ib xs rcopy" data-rename-folder="${t.id}" aria-label="Rename folder" title="Rename folder">${icon('edit')}</button>
+      <button class="ib xs rcopy" data-delete-folder="${t.id}" aria-label="Delete folder" title="Delete folder">${icon('trash')}</button>
       <button class="ib xs rcopy" data-export-folder="${t.id}" aria-label="Export folder to PDF" title="Export to PDF">${icon('download')}</button>
       <button class="ib xs rcopy" data-copy-folder="${t.id}" aria-label="Copy folder" title="Copy folder">${icon('copy')}</button>
       ${level === 1 ? `<span class="n">${countIn(descendantIds(t.id))}</span>` : ''}
@@ -55,10 +58,12 @@ export function drawTree() {
     : '<button class="sadd root" data-addroot>+ folder</button>';
 
   $('sideTree').innerHTML = `${back}
-    <button class="srow all ${store.sel ? '' : 'on'}" data-sel="">${icon('grid')}<span class="sname">All notes</span><span class="n">${store.notes.length}</span></button>
+    <button class="srow all ${store.sel || store.favView ? '' : 'on'}" data-sel="">${icon('grid')}<span class="sname">All notes</span><span class="n">${store.notes.length}</span></button>
+    <button class="srow all ${store.favView ? 'on' : ''}" data-favs>${icon('heart')}<span class="sname">Favorites</span><span class="n">${store.notes.filter(n => n.favorite).length}</span></button>
     <div class="shead" ${zoom ? '' : 'data-drop-main'}><span>Types</span>
       <span class="sbtns">
         <button class="ib sm" id="sPaste" ${pasteLabel() ? '' : 'hidden'} title="${esc(pasteLabel())}" aria-label="${esc(pasteLabel() || 'Paste')}">${icon('paste')}</button>
+        <button class="ib sm" id="sCollapse" aria-label="Close all open folders" title="Close all open folders">${icon('collapse')}</button>
         <button class="ib sm" id="sFolders" aria-label="Rename or delete folders">${icon('folderplus')}</button>
       </span></div>
     ${roots.map(t => nodeHTML(t, 1)).join('')}
@@ -89,6 +94,11 @@ export function initTree() {
     if (e.target.closest('#sPaste')) return paste();
     const exp = e.target.closest('[data-export-folder]');
     if (exp) return openExport(descendantIds(+exp.dataset.exportFolder));
+    if (e.target.closest('#sCollapse')) { store.open.clear(); return drawTree(); }
+    const delFolder = e.target.closest('[data-delete-folder]');
+    if (delFolder) return deleteFolder(+delFolder.dataset.deleteFolder);
+    const rename = e.target.closest('[data-rename-folder]');
+    if (rename) return renameFolder(+rename.dataset.renameFolder);
     const copy = e.target.closest('[data-copy-folder]');
     if (copy) return copyFolder(+copy.dataset.copyFolder);
     if (e.target.closest('[data-mainroot]')) return showMainRoot();
@@ -100,6 +110,7 @@ export function initTree() {
       if (store.open.has(id)) store.open.delete(id); else store.open.add(id);
       return drawTree();
     }
+    if (e.target.closest('[data-favs]')) return showFavorites();
     const sel = e.target.closest('[data-sel]');
     if (sel) {
       const id = sel.dataset.sel ? +sel.dataset.sel : null;

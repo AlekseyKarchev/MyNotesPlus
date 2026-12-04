@@ -960,6 +960,7 @@ components:
         comment:
           type: string
           description: Cleaned HTML (b, i, u, strong, em, br, div, p, span, font size)
+        favorite: {type: integer, enum: [0, 1], description: "1 = marked with the heart; All notes shows only these"}
         created: {type: string, example: "2026-12-01 14:36:00", description: UTC time}
         pictures:
           type: array
@@ -988,6 +989,7 @@ components:
         type_id: {type: integer, description: Id of a folder or sub-folder}
         link: {type: string, description: "Empty, or a web address. `example.com` becomes `https://example.com`."}
         comment: {type: string, description: HTML from the editor. It is cleaned on the server.}
+        favorite: {type: boolean, description: Mark or unmark the note with the heart}
     ExportBody:
       type: object
       required: [folder_ids]

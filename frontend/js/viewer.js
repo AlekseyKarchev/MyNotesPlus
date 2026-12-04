@@ -1,5 +1,5 @@
 /* A big window for one note: all fields, a large picture gallery. Opened with the "maximize" button in rows view. */
-import { $, esc, icon, fixLink } from './dom.js';
+import { $, esc, icon, fixLink, fmtDate } from './dom.js';
 import { store } from './state.js';
 import { topOf, labelOf } from './selectors.js';
 import { openEditor } from './editor.js';
@@ -8,6 +8,7 @@ import { downloadNote } from './export.js';
 import { Api } from './api.js';
 import { canTranscribe, highlight, isActive } from './transcriptView.js';
 import { startTranscript, removeTranscript } from './transcripts.js';
+import { openTranscript } from './transcriptDialog.js';
 
 const view = {id: null, index: 0, text: null, textFor: null};
 const note = () => store.notes.find(n => n.id === view.id);
@@ -34,6 +35,7 @@ function draw() {
   $('viewer').style.setProperty('--c', t.color);
   $('vBadge').textContent = labelOf(n.type_id);
   $('vTitle').textContent = n.title;
+  $('vDate').textContent = 'Created ' + fmtDate(n.created);
   const link = $('vLink');
   link.hidden = !n.link;
   if (n.link) {
@@ -44,7 +46,7 @@ function draw() {
   $('vText').innerHTML = n.comment;
 }
 
-const SOURCES = {'manual': 'written by you', 'captions': 'subtitles', 'auto-captions': 'automatic subtitles', 'speech': 'speech recognition'};
+const SOURCES = {'manual': 'written by you', 'captions': 'subtitles', 'auto-captions': 'automatic subtitles', 'speech': 'speech recognition', 'screen': 'text on screen'};
 
 /* the transcript part of the window: what can be done now, and the text */
 async function drawTranscript() {
@@ -110,6 +112,7 @@ export function initViewer() {
     const pic = e.target.closest('[data-vpic]');
     if (pic) { view.index = +pic.dataset.vpic; return drawGallery(note()); }
     if (e.target.closest('#vEdit')) { dialog.close(); openEditor(view.id); }
+    if (e.target.closest('#vtOpen')) return openTranscript(view.id);
     if (e.target.closest('#vtStart')) return startTranscript(view.id);
     if (e.target.closest('#vtDelete')) return removeTranscript(view.id);
     if (e.target.closest('#vPdf')) return downloadNote(view.id);

@@ -7,6 +7,7 @@ import unittest
 
 from mynotes.config import Config
 from mynotes.notes_app import NotesApp
+from mynotes.screen_reader import ScreenReader
 from mynotes.transcriber import TranscriptError, Transcriber
 from mynotes.user_repository import UserRepository
 from mynotes.video_link import VideoLink
@@ -162,11 +163,26 @@ class PageTextTests(unittest.TestCase):
         self.assertEqual(text, "Trip to Japan\nBy: Anna\n\nDescription:\nMap: https://maps.example/x\nBuy: https://shop.example/y\n\n"
                                "Comments:\n- Bob: Great video!\n\nSpeech:\nwe are in Tokyo")
         self.assertEqual(Transcriber(Config)._with_page_text({}, "only speech"), "Speech:\nonly speech")
+        self.assertEqual(Transcriber(Config)._with_page_text({}, "", "4 hotels\n$76/night"), "On screen:\n4 hotels\n$76/night")
         facebook = {"title": "32K reactions | You are done with teachers who only teach Japanese. More", "uploader": "Sensei",
                     "description": "You are done with teachers who only teach Japanese.\nMore"}
         self.assertTrue(Transcriber(Config)._with_page_text(facebook, "x").startswith("By: Sensei\n\nDescription:"))
         long = Transcriber(Config)._with_page_text({"description": "x" * 9000}, "s")
         self.assertLess(len(long), 5200)
+
+class ScreenReaderTests(unittest.TestCase):
+    def test_keeps_each_line_once_even_when_the_ocr_reads_it_a_little_differently(self):
+        reader = ScreenReader(Config)
+        kept = []
+        for line in ("2.Showa Hotel Tachikawa", "$76/night", "2.Showa Hotel Tachikawa", "2.Showa Hotel Tachikawa!", "$76/night", "3.Grand Prince"):
+            reader._keep(kept, line)
+        self.assertEqual([line for _, line in kept], ["2.Showa Hotel Tachikawa", "$76/night", "3.Grand Prince"])
+
+    def test_noise_is_dropped(self):
+        class Result:
+            txts = ["Hello world", "ab", "...", "unsure text"]
+            scores = [0.99, 0.99, 0.99, 0.5]
+        self.assertEqual(list(ScreenReader(Config)._lines(Result)), ["Hello world"])
 
 
 class LinkAndParserTests(unittest.TestCase):

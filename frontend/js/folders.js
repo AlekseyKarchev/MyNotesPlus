@@ -3,6 +3,7 @@ import { $, icon, esc } from './dom.js';
 import { store } from './state.js';
 import { byId, tops, kids, nextColor, descendantIds, MAX_DEPTH } from './selectors.js';
 import { Api } from './api.js';
+import { confirmDelete } from './confirm.js';
 import { load } from './data.js';
 import { openColors } from './colors.js';
 
@@ -58,7 +59,7 @@ export function initFolders() {
     if (!d) return;
     const id = +d.dataset.delt, ids = descendantIds(id);
     const count = store.notes.filter(n => ids.includes(n.type_id)).length;
-    if (!confirm(`Delete "${byId(id).name}" and ${count} note${count === 1 ? '' : 's'} inside it?`)) return;
+    if (!await confirmDelete(byId(id).name, `${count} note${count === 1 ? '' : 's'} and all sub-folders inside it will be deleted too.`)) return;
     await Api.deleteType(id);
     await load();
     drawFolders();

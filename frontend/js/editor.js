@@ -4,8 +4,9 @@ import { store } from './state.js';
 import { tops, kids, pathOf, MAX_DEPTH } from './selectors.js';
 import { Api } from './api.js';
 import { load } from './data.js';
-import { askConfirm } from './confirm.js';
+import { askConfirm, confirmDelete } from './confirm.js';
 import { openFolders } from './folders.js';
+import { openTranscript } from './transcriptDialog.js';
 
 export function openEditor(id) {
   if (!tops().length) { toast('Create a folder first'); return openFolders(); }
@@ -23,7 +24,7 @@ export function openEditor(id) {
 }
 
 /* the transcript text of the note, to read and correct in the form */
-const SOURCES = {'captions': 'subtitles', 'auto-captions': 'automatic subtitles', 'speech': 'speech recognition', 'manual': 'written by you'};
+const SOURCES = {'captions': 'subtitles', 'auto-captions': 'automatic subtitles', 'speech': 'speech recognition', 'screen': 'text on screen', 'manual': 'written by you'};
 async function loadTranscript(n) {
   const box = $('fTranscript');
   box.value = '';
@@ -155,7 +156,8 @@ async function save() {
 }
 
 async function remove() {
-  if (!confirm('Delete this note?')) return;
+  const current = store.notes.find(x => x.id === store.edit.id);
+  if (!await confirmDelete(current ? current.title : 'this note', 'The note, its pictures and its transcript will be deleted.')) return;
   await Api.deleteNote(store.edit.id);
   $('sheet').close();
   toast('Deleted');
@@ -164,7 +166,7 @@ async function remove() {
 
 export async function removeNote(id) {
   const n = store.notes.find(x => x.id === id);
-  if (!n || !confirm(`Delete "${n.title}"?`)) return;
+  if (!n || !await confirmDelete(n.title, 'The note, its pictures and its transcript will be deleted.')) return;
   await Api.deleteNote(id);
   toast('Deleted');
   load();
@@ -173,7 +175,8 @@ export async function removeNote(id) {
 export function initEditor() {
   /* the transcript got ready while this note is open: put the text into the field by itself */
   document.addEventListener('transcripts:changed', e => {
-    if (!$('sheet').open || store.edit.id !== e.detail || store.edit.transcript !== undefined) return;   // only a field that was waiting
+    const untouched = store.edit.transcript === undefined || $('fTranscript').value === store.edit.transcript;
+    if (!$('sheet').open || store.edit.id !== e.detail || !untouched) return;   // a field that was waiting, or that you have not changed
     const n = store.notes.find(x => x.id === e.detail);
     if (n && n.transcript && n.transcript.status === 'done') loadTranscript(n);
     else if (n && n.transcript && n.transcript.status === 'error') { store.edit.transcript = ''; $('fTranscript').disabled = false; $('fTranscript').placeholder = n.transcript.error || 'The transcript failed.'; }
@@ -214,6 +217,7 @@ export function initEditor() {
     if (!$('bSave').disabled && !$('confirm').open) save();
   });
 
+  $('fTransOpen').onclick = () => { if (store.edit.id) openTranscript(store.edit.id); else toast('Save the note first'); };
   $('bSave').onclick = save;
   $('bDelete').onclick = remove;
 }

@@ -34,6 +34,9 @@ class Config:
 
     # --- transcripts of YouTube / Facebook links (see docs/TRANSCRIPTS.md) ---
     SPEECH = os.environ.get("MYNOTES_SPEECH", "local")                     # "local" = Whisper on this computer, "off" = captions only
+    OCR = os.environ.get("MYNOTES_OCR", "local")                           # "local" = read the text drawn on the video, "off" = do not
+    OCR_LANGS = os.environ.get("MYNOTES_OCR_LANGS", "ch")                  # rapidocr models, comma list: ch (Chinese+English), cyrillic, japan, korean, latin, arabic...
+    OCR_MAX_MINUTES = int(os.environ.get("MYNOTES_OCR_MAX_MINUTES", "10")) # longer videos are not read frame by frame
     WHISPER_MODEL = os.environ.get("MYNOTES_WHISPER_MODEL", "small")       # tiny / base / small / medium: bigger = better and slower
     COOKIES_FILE = os.environ.get("MYNOTES_COOKIES", "")                   # optional cookies.txt of your Facebook / YouTube login
     TRANSCRIBE_MAX_MINUTES = int(os.environ.get("MYNOTES_TRANSCRIBE_MAX_MINUTES", "120"))   # longer videos are refused
