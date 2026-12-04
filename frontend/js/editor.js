@@ -18,7 +18,49 @@ export function openEditor(id) {
   $('bDelete').style.display = n ? 'flex' : 'none';
   chooseFolder(n ? n.type_id : null);
   drawPreviews();
+  loadTranscript(n);
   $('sheet').showModal();
+}
+
+/* the transcript text of the note, to read and correct in the form */
+const SOURCES = {'captions': 'subtitles', 'auto-captions': 'automatic subtitles', 'speech': 'speech recognition', 'manual': 'written by you'};
+async function loadTranscript(n) {
+  const box = $('fTranscript');
+  box.value = '';
+  box.disabled = false;
+  $('fTransInfo').textContent = '';
+  store.edit.transcript = n && n.transcript && n.transcript.status === 'done' ? null : '';   // null = still loading, '' = nothing
+  if (n && n.transcript && ['queued', 'working'].includes(n.transcript.status)) {
+    box.disabled = true;
+    box.placeholder = 'The transcript is being made. The text will appear here by itself when it is ready.';
+    store.edit.transcript = undefined;                      // not editable now: never saved
+    return;
+  }
+  box.placeholder = 'Text of the video. Tap the speech-bubble button on the note to make it from the link, or paste your own text here.';
+  if (store.edit.transcript !== null) return;
+  box.disabled = true;
+  box.value = 'Loading…';
+  const id = n.id;
+  try {
+    const got = await Api.getTranscript(id);
+    if (store.edit.id !== id) return;
+    box.value = got.text;
+    store.edit.transcript = got.text;
+    $('fTransInfo').textContent = [SOURCES[got.source], got.language].filter(Boolean).join(' · ');
+  } catch {
+    if (store.edit.id === id) { box.value = ''; store.edit.transcript = undefined; }
+  }
+  if (store.edit.id === id) box.disabled = false;
+}
+
+/* after the note is saved: send the text only when it was changed */
+async function saveTranscript(noteId) {
+  const before = store.edit.transcript;
+  if (before === undefined || before === null) return;            // not loaded or not editable: leave it alone
+  const text = $('fTranscript').value.trim();
+  if (text === before.trim()) return;
+  if (text) await Api.writeTranscript(noteId, text);
+  else if (before.trim()) await Api.deleteTranscript(noteId);
 }
 
 /* folder / sub-folder / sub-sub-folder: one select per level, a new one appears when the chosen folder has sub-folders */
@@ -101,7 +143,10 @@ async function save() {
 
   $('bSave').disabled = true;   // no double notes
   try {
-    await (store.edit.id ? Api.updateNote(store.edit.id, fd) : Api.createNote(fd));
+    const saved = await (store.edit.id ? Api.updateNote(store.edit.id, fd) : Api.createNote(fd));
+    const noteId = store.edit.id || saved.id;
+    if (!store.edit.id && $('fTranscript').value.trim()) store.edit.transcript = '';   // a new note: its text is new
+    await saveTranscript(noteId);
     $('sheet').close();
     toast('Saved');
     await load();
@@ -126,6 +171,13 @@ export async function removeNote(id) {
 }
 
 export function initEditor() {
+  /* the transcript got ready while this note is open: put the text into the field by itself */
+  document.addEventListener('transcripts:changed', e => {
+    if (!$('sheet').open || store.edit.id !== e.detail || store.edit.transcript !== undefined) return;   // only a field that was waiting
+    const n = store.notes.find(x => x.id === e.detail);
+    if (n && n.transcript && n.transcript.status === 'done') loadTranscript(n);
+    else if (n && n.transcript && n.transcript.status === 'error') { store.edit.transcript = ''; $('fTranscript').disabled = false; $('fTranscript').placeholder = n.transcript.error || 'The transcript failed.'; }
+  });
   $('fFolders').addEventListener('change', e => {
     const level = +e.target.dataset.level;
     store.edit.path = store.edit.path.slice(0, level).concat(e.target.value ? [+e.target.value] : []);

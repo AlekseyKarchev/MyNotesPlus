@@ -21,9 +21,25 @@ class NoteRepository:
                 by_note.setdefault(picture["note_id"], []).append(
                     {"id": picture["id"], "url": self.prefix + picture["filename"]}
                 )
+        states = self._transcript_states(notes)
         for note in notes:
             note["pictures"] = by_note.get(note["id"], [])
+            note["transcript"] = states.get(note["id"])
         return notes
+
+    def _transcript_states(self, notes):
+        """{note_id: {status, source, language, error, size}} for the notes that have a transcript (text not included)."""
+        if not notes:
+            return {}
+        marks = ",".join("?" * len(notes))
+        rows = self.db.rows(f"SELECT note_id, status, source, language, error, length(text) AS size FROM transcripts "
+                            f"WHERE note_id IN ({marks})", tuple(n["id"] for n in notes))
+        return {row["note_id"]: {k: row[k] for k in ("status", "source", "language", "error", "size")} for row in rows}
+
+    def _forget_old_transcript(self, note_id, new_link):
+        """A transcript made from a link belongs to that link: another link means the old text is wrong. Text written by hand stays."""
+        self.db.run("DELETE FROM transcripts WHERE note_id = ? AND source != 'manual' AND (SELECT link FROM notes WHERE id = ?) != ?",
+                    (note_id, note_id, new_link))
 
     def _folder_is_mine(self, type_id):
         return is_id(type_id) and bool(self.db.rows("SELECT 1 FROM types WHERE id = ? AND user_id IS ?", (type_id, self.user_id)))
@@ -62,6 +78,7 @@ class NoteRepository:
     def update(self, note_id, title, type_id, link, comment):
         if not self.exists(note_id) or not self._folder_is_mine(type_id):
             raise ValueError("The note or the folder is not yours")
+        self._forget_old_transcript(note_id, link)
         self.db.run(
             "UPDATE notes SET title = ?, type_id = ?, link = ?, comment = ? WHERE id = ?",
             (title, type_id, link, comment, note_id),
@@ -74,6 +91,8 @@ class NoteRepository:
             return
         if "type_id" in fields and not self._folder_is_mine(fields["type_id"]):
             raise ValueError("The folder is not yours")
+        if "link" in fields:
+            self._forget_old_transcript(note_id, fields["link"])
         sets = ", ".join(f"{name} = ?" for name in names)
         self.db.run(f"UPDATE notes SET {sets} WHERE id = ?", tuple(fields[n] for n in names) + (note_id,))
 

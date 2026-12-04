@@ -59,6 +59,11 @@ The contract is `backend/openapi.yaml`. While the server runs it is at
 `http://localhost:5001/api/openapi.yaml`. To see it as a Swagger page, paste the file into
 https://editor.swagger.io (online) or open it in the OpenAPI plugin of PyCharm.
 
+## Transcripts of YouTube / Facebook links
+A note with such a link has a speech-bubble button: it makes a text of the video (YouTube subtitles, or Whisper speech
+recognition on your computer) and the search box then finds words said in the video. Install the extra packages
+with `.venv/bin/python -m pip install -r backend/requirements-transcripts.txt`. Details: `docs/TRANSCRIPTS.md`.
+
 ## Put it on the phone home screen
 
 - iPhone (Safari): Share, then "Add to Home Screen"
@@ -95,6 +100,11 @@ Latin, Cyrillic, Hebrew). Emoji and Chinese/Japanese characters are not in that 
 | note_repository.py | NoteRepository | notes and their pictures |
 | types_api.py / notes_api.py | TypesApi / NotesApi | the API routes |
 | site_routes.py | SiteRoutes | frontend files, uploads, openapi.yaml |
+| transcript_repository.py | TranscriptRepository | transcripts and the full-text search (SQLite FTS5) |
+| transcriber.py | Transcriber | link -> text: YouTube subtitles, or sound + Whisper |
+| transcript_worker.py | TranscriptWorker | background queue, one job at a time |
+| transcripts_api.py | TranscriptsApi | /api/notes/{id}/transcript, /api/transcripts, /api/search |
+| video_link.py | VideoLink | only YouTube and Facebook addresses are allowed |
 | notes_app.py | NotesApp | builds everything, starts the server |
 
 ## Frontend code map (frontend/js)

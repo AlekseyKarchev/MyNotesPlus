@@ -14,6 +14,7 @@ import { initAccount, startSession } from './account.js';
 import { openViewer, initViewer } from './viewer.js';
 import { copyNote, paste } from './clipboard.js';
 import { initDnd } from './dnd.js';
+import { initTranscripts, searchTranscripts, startTranscript } from './transcripts.js';
 import { openExport, initExport, downloadNote } from './export.js';
 
 $('tabs').addEventListener('click', e => {
@@ -39,6 +40,12 @@ $('list').addEventListener('click', e => {
   }
   const del = e.target.closest('[data-del]');
   if (del) return removeNote(+del.dataset.del);
+  const transcript = e.target.closest('[data-transcript]');
+  if (transcript) {
+    const id = +transcript.dataset.transcript;
+    const n = store.notes.find(x => x.id === id);
+    return n && n.transcript && n.transcript.status === 'done' ? openViewer(id, 0, true) : startTranscript(id);
+  }
   const pdf = e.target.closest('[data-pdf-note]');
   if (pdf) return downloadNote(+pdf.dataset.pdfNote);
   const copy = e.target.closest('[data-copy-note]');
@@ -72,6 +79,7 @@ function setQuery(text) {
   $('q').value = text;
   $('dq').value = text;
   render();
+  searchTranscripts();
 }
 $('bSearch').onclick = () => {
   const row = $('searchRow');
@@ -118,6 +126,7 @@ initColors();
 initSide();
 initInline();
 initViewer();
+initTranscripts();
 initDnd();
 initExport();
 initAccount();

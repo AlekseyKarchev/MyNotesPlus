@@ -37,6 +37,18 @@ class Database:
         note_id  INTEGER NOT NULL REFERENCES notes(id) ON DELETE CASCADE,
         filename TEXT NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS transcripts (
+        note_id  INTEGER PRIMARY KEY REFERENCES notes(id) ON DELETE CASCADE,
+        status   TEXT NOT NULL CHECK (status IN ('queued', 'working', 'done', 'error')),
+        source   TEXT NOT NULL DEFAULT '',
+        language TEXT NOT NULL DEFAULT '',
+        text     TEXT NOT NULL DEFAULT '',
+        error    TEXT NOT NULL DEFAULT '',
+        updated  TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
+    CREATE VIRTUAL TABLE IF NOT EXISTS transcript_index USING fts5(text, tokenize = 'unicode61 remove_diacritics 2');
+    CREATE TRIGGER IF NOT EXISTS transcripts_forget AFTER DELETE ON transcripts
+        BEGIN DELETE FROM transcript_index WHERE rowid = old.note_id; END;
     CREATE INDEX IF NOT EXISTS idx_notes_type ON notes(type_id);
     CREATE INDEX IF NOT EXISTS idx_pictures_note ON pictures(note_id);
     CREATE INDEX IF NOT EXISTS idx_pictures_file ON pictures(filename);

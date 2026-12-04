@@ -93,6 +93,15 @@ Keep `backend/openapi.yaml` in sync when an API changes.
 - The user does not want to install extra software (Tailscale etc.) on the computer where the app is developed; hosting on a free public server was chosen instead.
 - Other free hosts were researched (PythonAnywhere: monthly renewal, tiny CPU budget; Google/Oracle free VMs need a card). Chosen: alwaysdata.
 
+## Transcripts of links (docs/TRANSCRIPTS.md)
+YouTube/Facebook links get a transcript: `Transcriber` (yt-dlp subtitles first, else audio + faster-whisper, own PyAV decoding
+because faster-whisper's reader breaks with PyAV 19), `TranscriptWorker` (one background thread, restarts re-queue unfinished
+jobs), `TranscriptRepository` (table `transcripts` + FTS5 `transcript_index`, trigger keeps the index clean), `TranscriptsApi`.
+Rules: host whitelist `VideoLink` (SSRF), changing a note's link deletes its transcript, user scoping like notes, `MYNOTES_SPEECH=off`
+on the free host (256 MB), extra packages in `backend/requirements-transcripts.txt` (optional; app works without). Search: titles/comments
+filtered in the browser + `/api/search` hits (`store.hits`). Tests: `backend/tests/test_transcripts.py` (fake Transcriber, no network).
+The project's `.venv` has the packages; its `pip` script has a stale path after the folder move: use `.venv/bin/python -m pip`.
+
 ## Rules the code follows (keep them)
 - The server never trusts types: ids must be whole numbers in SQLite range (validation.py `is_id`), JSON bodies must be objects,
   text fields must be text. Anything else is a 400, never a 500. Folder trees are walked with a "seen" guard (a broken tree must not hang).

@@ -5,8 +5,11 @@ import { topOf, labelOf } from './selectors.js';
 import { openEditor } from './editor.js';
 import { copyNote } from './clipboard.js';
 import { downloadNote } from './export.js';
+import { Api } from './api.js';
+import { canTranscribe, highlight, isActive } from './transcriptView.js';
+import { startTranscript, removeTranscript } from './transcripts.js';
 
-const view = {id: null, index: 0};
+const view = {id: null, index: 0, text: null, textFor: null};
 const note = () => store.notes.find(n => n.id === view.id);
 
 function drawGallery(n) {
@@ -41,13 +44,55 @@ function draw() {
   $('vText').innerHTML = n.comment;
 }
 
-export function openViewer(id, index = 0) {
+const SOURCES = {'manual': 'written by you', 'captions': 'subtitles', 'auto-captions': 'automatic subtitles', 'speech': 'speech recognition'};
+
+/* the transcript part of the window: what can be done now, and the text */
+async function drawTranscript() {
+  const n = note();
+  const box = $('vTrans');
+  const fromLink = !!n && !!n.link && canTranscribe(n.link);
+  box.hidden = !n || (!fromLink && !n.transcript);
+  $('vtStart').hidden = !fromLink;
+  if (box.hidden) return;
+  const t = n.transcript;
+  const state = t ? t.status : 'none';
+  const start = $('vtStart');
+  start.textContent = state === 'done' ? 'Transcribe again' : state === 'error' ? 'Try again' : 'Transcribe this link';
+  start.disabled = isActive(n);
+  $('vtDelete').hidden = !t || isActive(n);
+  $('vtMeta').textContent = state === 'done' ? [SOURCES[t.source], t.language].filter(Boolean).join(' · ') : '';
+  $('vtState').textContent = {
+    none: 'Make a text from the video of this link. Then you can search for words that are said in it.',
+    queued: 'Waiting in line…',
+    working: 'Making the transcript. It can take a few minutes for a long video.',
+    error: t && t.error ? t.error : 'The transcript failed.',
+    done: '',
+  }[state];
+  $('vtState').hidden = state === 'done';
+  const text = $('vtText');
+  text.hidden = state !== 'done';
+  if (state !== 'done') { view.text = null; return; }
+  if (view.textFor !== n.id || view.text === null || view.stamp !== t.size) {
+    text.textContent = 'Loading…';
+    const id = n.id;
+    try {
+      const got = await Api.getTranscript(id);
+      if (view.id !== id) return;
+      view.text = got.text; view.textFor = id; view.stamp = t.size;
+    } catch { return; }
+  }
+  text.innerHTML = highlight(view.text, store.query);
+}
+
+export function openViewer(id, index = 0, toTranscript = false) {
   view.id = id;
   view.index = index;
   if (!note()) return;
   draw();
+  drawTranscript();
   $('viewer').showModal();
   $('viewer').scrollTop = 0;
+  if (toTranscript) $('vTrans').scrollIntoView({block: 'start'});
 }
 
 function step(delta) {
@@ -65,9 +110,12 @@ export function initViewer() {
     const pic = e.target.closest('[data-vpic]');
     if (pic) { view.index = +pic.dataset.vpic; return drawGallery(note()); }
     if (e.target.closest('#vEdit')) { dialog.close(); openEditor(view.id); }
+    if (e.target.closest('#vtStart')) return startTranscript(view.id);
+    if (e.target.closest('#vtDelete')) return removeTranscript(view.id);
     if (e.target.closest('#vPdf')) return downloadNote(view.id);
     if (e.target.closest('#vCopy')) { dialog.close(); copyNote(view.id); }   // close first: the message shows behind an open window
   });
+  document.addEventListener('transcripts:changed', e => { if (dialog.open && e.detail === view.id) { view.text = null; drawTranscript(); } });
   dialog.addEventListener('keydown', e => {
     if (e.key === 'ArrowRight') step(1);
     if (e.key === 'ArrowLeft') step(-1);

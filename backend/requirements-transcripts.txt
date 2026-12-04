@@ -1,0 +1,5 @@
+# Optional: transcripts of YouTube / Facebook links (see docs/TRANSCRIPTS.md). The notes app works without them.
+-r requirements.txt
+yt-dlp>=2026.1.1
+faster-whisper>=1.1.0
+certifi

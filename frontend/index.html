@@ -35,6 +35,7 @@
   <symbol id="i-paste" viewBox="0 0 24 24"><rect x="6" y="5" width="12" height="16" rx="2"/><path d="M9 5V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1M9 12h6M9 16h4"/></symbol>
   <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7 11l5 5 5-5M4 20h16"/></symbol>
   <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
+  <symbol id="i-transcript" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12.5h5"/></symbol>
   <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
 </svg>
 
@@ -98,6 +99,8 @@
     <select id="fSize" aria-label="Text size"><option value="">Size</option><option value="2">Small</option><option value="3">Normal</option><option value="5">Large</option><option value="7">Huge</option></select>
   </div>
   <div id="rte" contenteditable="true" role="textbox" aria-label="Comment" dir="auto"></div>
+  <label class="flabel" for="fTranscript">Transcript <span id="fTransInfo" class="vtmeta"></span></label>
+  <textarea id="fTranscript" class="field" rows="5" dir="auto" placeholder="Text of the video. Tap the speech-bubble button on the note to make it from the link, or paste your own text here."></textarea>
   <div class="btns">
     <button class="btn del" id="bDelete" aria-label="Delete note"><svg class="i"><use href="#i-trash"/></svg></button>
     <button class="btn" data-close>Cancel</button>
@@ -131,6 +134,17 @@
   <a id="vLink" class="rlink vlink" target="_blank" rel="noopener" dir="ltr" hidden></a>
   <div id="vGallery"></div>
   <div class="vtext" id="vText" dir="auto"></div>
+  <section class="vtrans" id="vTrans" hidden>
+    <div class="vthead">
+      <h3>Transcript</h3>
+      <span class="vtmeta" id="vtMeta"></span>
+      <span class="vgrow"></span>
+      <button class="btn small" id="vtStart"></button>
+      <button class="btn small del" id="vtDelete" aria-label="Delete transcript" title="Delete transcript"><svg class="i"><use href="#i-trash"/></svg></button>
+    </div>
+    <p class="vtstate" id="vtState"></p>
+    <div class="vttext" id="vtText" dir="auto"></div>
+  </section>
 </div></dialog>
 
 <!-- my account -->

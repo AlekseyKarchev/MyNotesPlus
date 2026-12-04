@@ -41,6 +41,8 @@ tags:
   - name: Types
     description: Folders and sub-folders
   - name: Notes
+  - name: Transcripts
+    description: Text of the video behind a YouTube / Facebook link, and the search inside it
   - name: Export
   - name: Files
 
@@ -546,6 +548,140 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
+  /api/notes/{noteId}/transcript:
+    parameters:
+      - $ref: "#/components/parameters/NoteId"
+    post:
+      tags: [Transcripts]
+      summary: Start making the transcript of the note's link
+      operationId: startTranscript
+      description: |
+        Only YouTube and Facebook links. YouTube subtitles are used when they exist; otherwise the sound is downloaded
+        and turned into text on the server (Whisper), unless speech recognition is switched off (`MYNOTES_SPEECH=off`).
+        The work runs in the background: ask `GET /api/transcripts` until the status is `done` or `error`.
+        A transcript belongs to its link: changing the note's link deletes it.
+      responses:
+        "202":
+          description: Accepted (also when it is already queued or working)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: {type: string, enum: [queued, working]}
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    get:
+      tags: [Transcripts]
+      summary: The transcript with its full text
+      operationId: getTranscript
+      responses:
+        "200":
+          description: The transcript (the text is empty until the status is `done`)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TranscriptFull"
+        "404":
+          description: The note does not exist, is not yours, or has no transcript
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    put:
+      tags: [Transcripts]
+      summary: Save text written or corrected by hand
+      operationId: writeTranscript
+      description: Works for any note, also without a link. The source becomes `manual`, and the text stays when the link is changed. 409 while a transcript is being made.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties:
+                text: {type: string, maxLength: 500000}
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: A transcript of this note is being made now
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    delete:
+      tags: [Transcripts]
+      summary: Delete the transcript (the note stays)
+      operationId: deleteTranscript
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/transcripts:
+    get:
+      tags: [Transcripts]
+      summary: The state of every transcript of the user (no texts)
+      operationId: listTranscripts
+      description: The page asks this every few seconds while something is queued or working.
+      responses:
+        "200":
+          description: Transcript states by note id
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [transcripts]
+                properties:
+                  transcripts:
+                    type: object
+                    additionalProperties:
+                      $ref: "#/components/schemas/TranscriptState"
+
+  /api/search:
+    get:
+      tags: [Transcripts]
+      summary: Find notes by the words said in their transcripts
+      operationId: searchTranscripts
+      description: |
+        All words must be present; the last word may be only its beginning (`trun` finds `trunks`).
+        Hebrew, Russian and English work. Search syntax is not interpreted, punctuation is ignored.
+        The page searches titles and comments on the device and adds these hits.
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema: {type: string, maxLength: 200}
+      responses:
+        "200":
+          description: Up to 100 hits, best first
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [hits]
+                properties:
+                  hits:
+                    type: array
+                    items:
+                      type: object
+                      required: [note_id, snippet]
+                      properties:
+                        note_id: {type: integer}
+                        snippet:
+                          type: string
+                          description: A fragment of the text. Found words are between the control characters U+0002 and U+0003 (escape the text before showing it).
+
   /api/export:
     post:
       tags: [Export]
@@ -726,6 +862,25 @@ components:
         last_login: {type: string, nullable: true}
         folders: {type: integer, description: How many folders the account holds}
         notes: {type: integer, description: How many notes the account holds}
+    TranscriptState:
+      type: object
+      required: [status, source, language, error, size]
+      properties:
+        status: {type: string, enum: [queued, working, done, error]}
+        source: {type: string, enum: ["", captions, auto-captions, speech, manual], description: "Where the text came from: author's subtitles, automatic subtitles, or speech recognition"}
+        language: {type: string, example: en}
+        error: {type: string, description: Why it failed, in one sentence (when status is error)}
+        size: {type: integer, description: Length of the text in characters}
+    TranscriptFull:
+      type: object
+      required: [status, source, language, error, text, updated]
+      properties:
+        status: {type: string, enum: [queued, working, done, error]}
+        source: {type: string}
+        language: {type: string}
+        error: {type: string}
+        text: {type: string}
+        updated: {type: string, description: UTC time}
     Error:
       type: object
       required: [error]
@@ -809,6 +964,11 @@ components:
         pictures:
           type: array
           items: {$ref: "#/components/schemas/Picture"}
+        transcript:
+          nullable: true
+          description: State of the transcript of the link, or null when there is none
+          allOf:
+            - $ref: "#/components/schemas/TranscriptState"
     AppData:
       type: object
       required: [types, notes]

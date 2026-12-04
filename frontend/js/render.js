@@ -4,6 +4,7 @@ import { store } from './state.js';
 import { byId, tops, kids, pathOf, topOf, labelOf, visibleNotes } from './selectors.js';
 import { drawSide } from './side.js';
 import { drawPaste } from './clipboard.js';
+import { transcriptButton, snippetLine } from './transcriptView.js';
 
 export function render() {
   if (store.sel && !byId(store.sel)) store.sel = null;
@@ -85,8 +86,10 @@ function cardHTML(n) {
       <span class="badge">${esc(labelOf(n.type_id))}</span>
       <h3 dir="auto" class="editable" data-field="title" data-id="${n.id}" title="Click to edit the title">${esc(n.title)}</h3>
       <div class="comment editable" dir="auto" data-field="comment" data-id="${n.id}" title="Click to edit the text">${n.comment}</div>
+      ${snippetLine(n)}
       <div class="acts">
         ${n.link ? `<a class="ib" href="${esc(fixLink(n.link))}" target="_blank" rel="noopener" aria-label="Open link">${icon('link')}</a>` : ''}
+        ${transcriptButton(n)}
         <button class="ib" data-pdf-note="${n.id}" aria-label="Download PDF" title="Download PDF">${icon('download')}</button>
         <button class="ib" data-copy-note="${n.id}" aria-label="Copy note" title="Copy note">${icon('copy')}</button>
         <button class="ib" data-edit="${n.id}" aria-label="Edit note">${icon('edit')}</button>
@@ -116,10 +119,12 @@ function rowHTML(n) {
     <span class="rt">
       <span class="rtitle editable" dir="auto" data-field="title" data-id="${n.id}" title="Click to edit the title">${esc(n.title)}</span>
       ${preview ? `<span class="rprev editable" dir="auto" data-field="comment" data-id="${n.id}" title="Click to edit the text">${esc(preview)}</span>` : ''}
+      ${snippetLine(n)}
     </span>
     ${link}
     <span class="rpics">${thumbs}${more}</span>
     <span class="ract">
+      ${transcriptButton(n, true)}
       <button class="ib sm" data-pdf-note="${n.id}" aria-label="Download PDF" title="Download PDF">${icon('download')}</button>
       <button class="ib sm" data-copy-note="${n.id}" aria-label="Copy note" title="Copy note">${icon('copy')}</button>
       <button class="ib sm" data-max="${n.id}" aria-label="Open bigger" title="Open bigger">${icon('expand')}</button>

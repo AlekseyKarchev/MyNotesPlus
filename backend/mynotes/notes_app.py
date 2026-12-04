@@ -16,6 +16,9 @@ from .notes_api import NotesApi
 from .picture_store import PictureStore
 from .secret_key import load_secret_key
 from .site_routes import SiteRoutes
+from .transcriber import Transcriber
+from .transcript_worker import TranscriptWorker
+from .transcripts_api import TranscriptsApi
 from .type_repository import TypeRepository
 from .types_api import TypesApi
 from .user_repository import UserRepository
@@ -61,6 +64,9 @@ class NotesApp:
         TypesApi(workspaces, config.DEFAULT_COLOR, config.MAX_FOLDER_DEPTH).register(add)
         NotesApi(workspaces).register(add)
         ExportApi(workspaces).register(add)
+        self.worker = TranscriptWorker(db, Transcriber(config))
+        TranscriptsApi(workspaces, self.worker).register(add)
+        self.worker.start()
         SiteRoutes(workspaces, config.FRONTEND_DIR, config.UPLOAD_DIR, config.SPEC_FILE).register(add)
         self._add_headers()
         self._add_error_handlers()

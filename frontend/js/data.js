@@ -8,4 +8,5 @@ export async function load() {
   store.types = data.types;
   store.notes = data.notes;
   render();
+  document.dispatchEvent(new Event('data:loaded'));
 }

@@ -31,3 +31,11 @@ class Config:
     LOGIN_MAX_FAILURES = 5                                                 # wrong passwords for one name in a row ...
     LOGIN_IP_MAX_FAILURES = 20                                             # ... or this many from one address with any names
     LOGIN_LOCK_SECONDS = 300                                               # ... then wait this long
+
+    # --- transcripts of YouTube / Facebook links (see docs/TRANSCRIPTS.md) ---
+    SPEECH = os.environ.get("MYNOTES_SPEECH", "local")                     # "local" = Whisper on this computer, "off" = captions only
+    WHISPER_MODEL = os.environ.get("MYNOTES_WHISPER_MODEL", "small")       # tiny / base / small / medium: bigger = better and slower
+    COOKIES_FILE = os.environ.get("MYNOTES_COOKIES", "")                   # optional cookies.txt of your Facebook / YouTube login
+    TRANSCRIBE_MAX_MINUTES = int(os.environ.get("MYNOTES_TRANSCRIBE_MAX_MINUTES", "120"))   # longer videos are refused
+    TRANSCRIBE_WORK_DIR = os.path.join(DATA_DIR, "transcribe-tmp")         # audio is downloaded here and deleted at once
+    TRANSCRIBE_COMMENTS = int(os.environ.get("MYNOTES_TRANSCRIBE_COMMENTS", "20"))        # top comments added to the text (0 = none)

@@ -28,7 +28,7 @@ export function visibleNotes() {
   const inside = store.sel ? new Set(descendantIds(store.sel)) : null;
   return store.notes.filter(n => {
     if (inside && !inside.has(n.type_id)) return false;
-    if (q && !(n.title + ' ' + n.comment.replace(/<[^>]*>/g, ' ')).toLowerCase().includes(q)) return false;
+    if (q && !store.hits.has(n.id) && !(n.title + ' ' + n.comment.replace(/<[^>]*>/g, ' ')).toLowerCase().includes(q)) return false;
     return true;
   });
 }

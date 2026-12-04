@@ -49,5 +49,11 @@ export const Api = {
   moveType: (id, parentId) => call('/api/types/' + id, 'PUT', {parent_id: parentId}),
   copyType: (id, parentId) => call('/api/types/' + id + '/copy', 'POST', {parent_id: parentId}),
   copyNote: (id, typeId) => call('/api/notes/' + id + '/copy', 'POST', {type_id: typeId}),
+  getTranscripts: () => call('/api/transcripts'),
+  getTranscript: id => call('/api/notes/' + id + '/transcript'),
+  startTranscript: id => call('/api/notes/' + id + '/transcript', 'POST'),
+  writeTranscript: (id, text) => call('/api/notes/' + id + '/transcript', 'PUT', {text}),
+  deleteTranscript: id => call('/api/notes/' + id + '/transcript', 'DELETE'),
+  search: q => call('/api/search?q=' + encodeURIComponent(q)),
   deleteNote: id => call('/api/notes/' + id, 'DELETE'),
 };

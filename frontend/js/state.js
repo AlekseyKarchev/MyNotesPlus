@@ -13,6 +13,7 @@ export const store = {
   view: savedView(),
   full: false,
   query: '',
+  hits: new Map(),      // notes whose transcript contains the search words: note id -> found fragment
   user: null,           // who is logged in (null in the single-user mode at home)
   clip: null,           // what Copy picked: {kind: 'note' | 'folder', id, label}
   open: new Set(),      // folders expanded in the desktop tree

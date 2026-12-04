@@ -11,6 +11,7 @@ os.environ.setdefault("MYNOTES_DATA_DIR", os.path.expanduser("~/mynotesplus-data
 os.environ.setdefault("MYNOTES_REQUIRE_LOGIN", "1")      # refuse to start while there is no administrator
 os.environ.setdefault("MYNOTES_HTTPS", "1")              # the site is https
 os.environ.setdefault("MYNOTES_PROXY", "1")              # the host's proxy sends the real address
+os.environ.setdefault("MYNOTES_SPEECH", "off")           # the free plan has too little memory for Whisper: only YouTube subtitles
 
 from mynotes.notes_app import NotesApp  # noqa: E402  (after the settings above)
 
