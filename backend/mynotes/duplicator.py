@@ -26,6 +26,7 @@ class Duplicator:
     # ---- helpers ---------------------------------------------------------
     def _add_note(self, note, type_id, title):
         new_id = self.notes.add(title, type_id, note["link"], note["comment"])
+        self.notes.set_tags(new_id, note.get("tags", []))
         for picture in note["pictures"]:
             copied = self.pictures.copy(picture["url"].rsplit("/", 1)[-1])
             if copied:

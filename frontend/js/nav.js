@@ -9,6 +9,7 @@ export function selectFolder(id) {
   store.sel = id;
   store.favView = false;
   store.appsView = false;
+  store.trashView = false;
   if (id) pathOf(id).forEach(t => store.open.add(t.id));
   render();
 }
@@ -18,6 +19,7 @@ export function showFavorites() {
   store.sel = null;
   store.favView = true;
   store.appsView = false;
+  store.trashView = false;
   render();
 }
 
@@ -26,8 +28,19 @@ export function showAppointments() {
   store.sel = null;
   store.favView = false;
   store.appsView = true;
+  store.trashView = false;
   render();
   document.dispatchEvent(new Event('appointments:show'));
+}
+
+/* the Trash page: deleted notes that can still be restored */
+export function showTrash() {
+  store.sel = null;
+  store.favView = false;
+  store.appsView = false;
+  store.trashView = true;
+  render();
+  document.dispatchEvent(new Event('trash:show'));
 }
 
 /* double-click: this folder becomes the main root of the left tree */

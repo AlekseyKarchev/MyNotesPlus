@@ -6,7 +6,7 @@ class TranscriptRepository:
     """Transcripts of the links of ONE user's notes, and the full-text search over them (SQLite FTS5)."""
 
     ACTIVE = ("queued", "working")
-    MINE = "JOIN notes n ON n.id = tr.note_id JOIN types t ON t.id = n.type_id WHERE t.user_id IS ?"
+    MINE = "JOIN notes n ON n.id = tr.note_id JOIN types t ON t.id = n.type_id WHERE t.user_id IS ? AND n.deleted_at IS NULL"
     MARK_ON, MARK_OFF = "\x02", "\x03"       # control characters around a found word; the page escapes the text first
 
     def __init__(self, db, user_id=None):
@@ -96,5 +96,5 @@ class TranscriptRepository:
             "SELECT transcript_index.rowid AS note_id, "
             f"snippet(transcript_index, 0, '{self.MARK_ON}', '{self.MARK_OFF}', '…', 14) AS snippet "
             "FROM transcript_index JOIN notes n ON n.id = transcript_index.rowid JOIN types t ON t.id = n.type_id "
-            "WHERE transcript_index MATCH ? AND t.user_id IS ? ORDER BY rank LIMIT ?", (match, self.user_id, limit))
+            "WHERE transcript_index MATCH ? AND t.user_id IS ? AND n.deleted_at IS NULL ORDER BY rank LIMIT ?", (match, self.user_id, limit))
         return rows

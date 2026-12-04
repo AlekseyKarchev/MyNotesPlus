@@ -24,7 +24,7 @@ export function descendantIds(id, seen = new Set()) {
   return [id, ...kids(id).filter(k => !seen.has(k.id)).flatMap(k => descendantIds(k.id, seen))];
 }
 
-export const onAllNotes = () => !store.sel && !store.favView && !store.appsView;
+export const onAllNotes = () => !store.sel && !store.favView && !store.appsView && !store.trashView;
 
 export function visibleNotes() {
   const q = store.query.trim().toLowerCase();
@@ -32,9 +32,10 @@ export function visibleNotes() {
   return store.notes.filter(n => {
     if (inside && !inside.has(n.type_id)) return false;
     if (!store.sel && store.favView && !n.favorite) return false;
-    if (q && !store.hits.has(n.id) && !(n.title + ' ' + n.comment.replace(/<[^>]*>/g, ' ')).toLowerCase().includes(q)) return false;
+    if (q && !store.hits.has(n.id) && !(n.title + ' ' + n.comment.replace(/<[^>]*>/g, ' ') + ' ' + n.tags.join(' ')).toLowerCase().includes(q)) return false;
+    if (store.tagFilter && !n.tags.includes(store.tagFilter)) return false;
     return true;
-  });
+  }).sort((a, b) => Number(b.pinned) - Number(a.pinned));   // pinned notes stay on top (the sort keeps the rest in order)
 }
 
 /* the next preset color for a new main folder */

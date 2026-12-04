@@ -6,6 +6,15 @@ function savedView() {
   try { return localStorage.getItem('view') || 'cards'; } catch { return 'cards'; }
 }
 
+function savedApptMode() {
+  try { return localStorage.getItem('apptMode') === 'month' ? 'month' : 'list'; } catch { return 'list'; }
+}
+
+export function saveApptMode(mode) {
+  store.apptMode = mode;
+  try { localStorage.setItem('apptMode', mode); } catch { /* private mode: ignore */ }
+}
+
 export const store = {
   types: [],
   notes: [],
@@ -14,6 +23,15 @@ export const store = {
   view: savedView(),
   full: false,
   favView: false,       // the Favorites page: only notes with a heart (sel is null then)
+  trashView: false,     // the Trash page (sel is null then)
+  trash: [],            // notes in the trash (loaded when the page opens)
+  trashCount: 0,
+  tags: [],             // [{tag, count}] of all notes
+  tagFilter: null,      // only the notes with this tag
+  templates: [],        // the templates the person saved
+  apptMode: savedApptMode(),   // 'list' or 'month' on the Appointments page
+  apptMonth: null,      // {y, m} of the month grid (null = this month)
+  apptDay: null,        // 'YYYY-MM-DD' chosen in the month grid
   appsView: false,      // the Appointments page (sel is null then)
   appointments: [],
   mail: {email: '', enabled: false},   // where reminders are e-mailed, and whether the server can send e-mail

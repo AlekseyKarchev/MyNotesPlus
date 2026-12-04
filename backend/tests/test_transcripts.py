@@ -114,6 +114,8 @@ class TranscriptTests(unittest.TestCase):
         self.assertEqual([h["note_id"] for h in self.client.get("/api/search?q=hello").get_json()["hits"]], [b])
         self.client.delete(f"/api/notes/{b}/transcript")
         self.assertEqual(self.client.get("/api/search?q=hello").get_json()["hits"], [])
+        self.assertEqual(self.app.worker.db.rows("SELECT count(*) AS c FROM transcript_index")[0]["c"], 1)     # a is in the trash: kept for a restore
+        self.client.delete(f"/api/trash/{a}")                                                                   # gone for good
         self.assertEqual(self.app.worker.db.rows("SELECT count(*) AS c FROM transcript_index")[0]["c"], 0)
 
     def test_users_do_not_see_each_other(self):

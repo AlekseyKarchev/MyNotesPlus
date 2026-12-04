@@ -1,10 +1,10 @@
 /* Copyright (c) 2026 Aleksey Karchev. All rights reserved. See LICENSE. */
 /* Starts the app and connects taps to the modules. */
-import { $ } from './dom.js';
+import { $, toast } from './dom.js';
 import { Api } from './api.js';
 import { store, saveView } from './state.js';
 import { topOf, descendantIds } from './selectors.js';
-import { selectFolder, jumpTo, showFavorites, showAppointments } from './nav.js';
+import { selectFolder, jumpTo, showFavorites, showAppointments, showTrash } from './nav.js';
 import { render } from './render.js';
 import { load } from './data.js';
 import { openEditor, initEditor, removeNote } from './editor.js';
@@ -17,10 +17,24 @@ import { openViewer, initViewer } from './viewer.js';
 import { renameFolder, deleteFolder } from './folderActions.js';
 import { copyNote, paste } from './clipboard.js';
 import { initDnd } from './dnd.js';
+import { initTrash } from './trash.js';
+import { initHistory } from './historyDialog.js';
+import { loadTemplates } from './templates.js';
 import { openTranscript, initTranscriptDialog } from './transcriptDialog.js';
 import { initTranscripts, searchTranscripts, startTranscript } from './transcripts.js';
 import { initAppointments, openAppointment } from './appointments.js';
 import { openExport, initExport, downloadNote } from './export.js';
+
+async function togglePin(id) {
+  const n = store.notes.find(x => x.id === id);
+  if (!n) return;
+  try {
+    const {note} = await Api.patchNote(id, {pinned: !n.pinned});
+    store.notes[store.notes.findIndex(x => x.id === id)] = note;
+    toast(note.pinned ? 'Pinned to the top' : 'Unpinned');
+    render();
+  } catch { /* the server message is already on screen */ }
+}
 
 async function toggleFavorite(id) {
   const n = store.notes.find(x => x.id === id);
@@ -35,6 +49,7 @@ async function toggleFavorite(id) {
 $('tabs').addEventListener('click', e => {
   if (e.target.closest('#favTab')) return showFavorites();
   if (e.target.closest('#appsTab')) return showAppointments();
+  if (e.target.closest('#trashTab')) return showTrash();
   if (e.target.closest('#tabAdd')) return openFolders();
   const b = e.target.closest('[data-top]');
   if (!b) return;
@@ -61,6 +76,10 @@ $('list').addEventListener('click', e => {
   if (delFolder) return deleteFolder(+delFolder.dataset.deleteFolder);
   const folder = e.target.closest('[data-open-folder]');
   if (folder) return selectFolder(+folder.dataset.openFolder);
+  const tag = e.target.closest('[data-tag]');
+  if (tag) { store.tagFilter = store.tagFilter === tag.dataset.tag ? null : tag.dataset.tag; return render(); }
+  const pin = e.target.closest('[data-pin]');
+  if (pin) return togglePin(+pin.dataset.pin);
   const fav = e.target.closest('[data-fav]');
   if (fav) return toggleFavorite(+fav.dataset.fav);
   const del = e.target.closest('[data-del]');
@@ -155,6 +174,9 @@ initViewer();
 initTranscripts();
 initTranscriptDialog();
 initAppointments();
+initTrash();
+initHistory();
+loadTemplates();
 initDnd();
 initExport();
 initAccount();

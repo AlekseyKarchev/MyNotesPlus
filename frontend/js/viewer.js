@@ -10,6 +10,7 @@ import { Api } from './api.js';
 import { canTranscribe, highlight, isActive } from './transcriptView.js';
 import { startTranscript, removeTranscript } from './transcripts.js';
 import { openTranscript } from './transcriptDialog.js';
+import { openHistory } from './historyDialog.js';
 
 const view = {id: null, index: 0, text: null, textFor: null};
 const note = () => store.notes.find(n => n.id === view.id);
@@ -43,6 +44,7 @@ function draw() {
     link.href = fixLink(n.link);
     link.innerHTML = icon('link') + `<span>${esc(n.link)}</span>`;
   }
+  $('vTags').innerHTML = n.tags.map(t => `<span class="tagchip" dir="auto">#${esc(t)}</span>`).join('');
   drawGallery(n);
   $('vText').innerHTML = n.comment;
 }
@@ -113,12 +115,14 @@ export function initViewer() {
     const pic = e.target.closest('[data-vpic]');
     if (pic) { view.index = +pic.dataset.vpic; return drawGallery(note()); }
     if (e.target.closest('#vEdit')) { dialog.close(); openEditor(view.id); }
+    if (e.target.closest('#vHist')) return openHistory(view.id);
     if (e.target.closest('#vtOpen')) return openTranscript(view.id);
     if (e.target.closest('#vtStart')) return startTranscript(view.id);
     if (e.target.closest('#vtDelete')) return removeTranscript(view.id);
     if (e.target.closest('#vPdf')) return downloadNote(view.id);
     if (e.target.closest('#vCopy')) { dialog.close(); copyNote(view.id); }   // close first: the message shows behind an open window
   });
+  document.addEventListener('note:restored', e => { if (dialog.open && e.detail === view.id && note()) { view.text = null; draw(); drawTranscript(); } });
   document.addEventListener('transcripts:changed', e => { if (dialog.open && e.detail === view.id) { view.text = null; drawTranscript(); } });
   dialog.addEventListener('keydown', e => {
     if (e.key === 'ArrowRight') step(1);

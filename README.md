@@ -14,6 +14,10 @@ Works on Android, iPhone and computer. Data stays on your computer.
 - Favorites: tap the heart on a note; the **Favorites** page shows only those notes
 - Search by title and comment, and by words said or written in a linked video
 
+**Organizing notes**
+- Tags (tap a tag to filter), pin a note to the top, start a note from a template (Recipe, Trip, Flight ... or your own)
+- Trash with restore (30 days), and a history of changes of every note with one-tap restore. Details: [docs/NOTES-FEATURES.md](docs/NOTES-FEATURES.md)
+
 **Folders**
 - Folders and sub-folders up to 3 levels, one color per main folder, unique names on a level
 - **All notes** shows the list of main folders; an open folder shows its sub-folders as cards above its notes
@@ -30,6 +34,7 @@ Works on Android, iPhone and computer. Data stays on your computer.
 - The text can be written or corrected by hand, opened in its own window, copied, and searched
 
 **Look and use**
+- A month calendar for appointments
 - Phone-first layout with index tabs, and a desktop layout with a folder tree; cards or rows view; full screen mode
 - Day mode or dark mode, chosen with two buttons (sun / moon)
 - Hebrew, Russian and English text (right-to-left aware); can be added to the phone home screen

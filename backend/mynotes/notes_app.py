@@ -12,6 +12,7 @@ from .auth_api import AuthApi
 from .config import Config
 from .database import Database
 from .export_api import ExportApi
+from .history_api import HistoryApi
 from .http import fail
 from .login_throttle import LoginThrottle
 from .mailer import Mailer
@@ -20,6 +21,7 @@ from .picture_store import PictureStore
 from .reminder_worker import ReminderWorker
 from .secret_key import load_secret_key
 from .site_routes import SiteRoutes
+from .templates_api import TemplatesApi
 from .transcriber import Transcriber
 from .transcript_worker import TranscriptWorker
 from .transcripts_api import TranscriptsApi
@@ -67,6 +69,8 @@ class NotesApp:
         UsersApi(users, workspaces).register(add)
         TypesApi(workspaces, config.DEFAULT_COLOR, config.MAX_FOLDER_DEPTH).register(add)
         NotesApi(workspaces).register(add)
+        HistoryApi(workspaces).register(add)
+        TemplatesApi(workspaces).register(add)
         ExportApi(workspaces).register(add)
         self.worker = TranscriptWorker(db, Transcriber(config))
         TranscriptsApi(workspaces, self.worker).register(add)

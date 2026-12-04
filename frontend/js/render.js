@@ -4,6 +4,7 @@ import { $, icon, esc, fixLink, fmtDate } from './dom.js';
 import { store } from './state.js';
 import { byId, tops, kids, pathOf, topOf, labelOf, visibleNotes, descendantIds, onAllNotes } from './selectors.js';
 import { appointmentsHTML, upcomingCount } from './appointmentsView.js';
+import { trashHTML } from './trash.js';
 import { drawSide } from './side.js';
 import { drawPaste } from './clipboard.js';
 import { transcriptButton, snippetLine } from './transcriptView.js';
@@ -12,10 +13,10 @@ export function render() {
   if (store.sel && !byId(store.sel)) store.sel = null;
   if (store.viewRoot && !byId(store.viewRoot)) store.viewRoot = null;
   const top = store.sel ? topOf(store.sel) : null;
-  const label = store.sel ? labelOf(store.sel) : store.favView ? 'Favorites' : store.appsView ? 'Appointments' : 'All notes';
+  const label = store.sel ? labelOf(store.sel) : pageName();
   const notes = visibleNotes();
   $('htitle').textContent = label;
-  $('hcount').textContent = store.appsView ? upcomingCount() : notes.length;
+  $('hcount').textContent = store.appsView ? upcomingCount() : store.trashView ? store.trash.length : notes.length;
   $('dNew').lastChild.textContent = store.appsView ? 'New appointment' : 'New note';
   $('hdot').style.setProperty('--c', top ? top.color : 'var(--line)');
   $('bColor').hidden = !top;
@@ -29,13 +30,15 @@ export function render() {
 }
 
 /* "Trip / Japan / Food": every folder name except the last one is a link to that folder */
+const pageName = () => store.favView ? 'Favorites' : store.appsView ? 'Appointments' : store.trashView ? 'Trash' : 'All notes';
+
 function drawCrumb() {
   const path = store.sel ? pathOf(store.sel) : [];
   $('crumb').innerHTML = path.length
     ? path.map((t, i) => i === path.length - 1
         ? `<span class="cur" dir="auto">${esc(t.name)}</span>`
         : `<button class="crumb-link" data-jump="${t.id}" dir="auto" title="Open ${esc(t.name)}">${esc(t.name)}</button>`).join('<span class="sep">/</span>')
-    : `<span class="cur">${store.favView ? 'Favorites' : store.appsView ? 'Appointments' : 'All notes'}</span>`;
+    : `<span class="cur">${pageName()}</span>`;
 }
 
 function drawTabs(top) {
@@ -44,6 +47,7 @@ function drawTabs(top) {
     `<button class="tab all ${onAllNotes() ? 'on' : ''}" data-top="" aria-pressed="${onAllNotes()}">All</button>` +
     `<button class="tab fav ${store.favView ? 'on' : ''}" id="favTab" aria-pressed="${store.favView}">${icon('heart')}Favorites</button>` +
     `<button class="tab fav appt ${store.appsView ? 'on' : ''}" id="appsTab" aria-pressed="${store.appsView}">${icon('calendar')}Appointments</button>` +
+    `<button class="tab fav trash ${store.trashView ? 'on' : ''}" id="trashTab" aria-pressed="${store.trashView}">${icon('trash')}Trash${store.trashCount ? ' ' + store.trashCount : ''}</button>` +
     tops().map(t => `<button class="tab ${top && t.id == top.id ? 'on' : ''}" data-top="${t.id}" aria-pressed="${!!top && t.id == top.id}" style="--c:${t.color}">${esc(t.name)}</button>`).join('') +
     `<button class="tab add" id="tabAdd" aria-label="Manage folders">${icon('folder')}</button>`;
 }
@@ -80,15 +84,26 @@ function folderCards(list = tops()) {
 
 function drawList(notes) {
   if (store.appsView) { $('list').innerHTML = appointmentsHTML(); return; }
+  if (store.trashView) { $('list').innerHTML = trashHTML(); return; }
   if (foldersOnly()) { $('list').innerHTML = folderCards(); return; }
   const inner = store.sel && !store.full && store.query.trim() === '' ? kids(store.sel) : [];   // sub-folders of the open folder
-  const head = inner.length ? folderCards(inner) : '';
+  const head = tagBar() + (inner.length ? folderCards(inner) : '');
   drawNotes(notes, head);
 }
 
+/* all tags as chips; a tap shows only the notes with that tag */
+function tagBar() {
+  if (!store.tags.length) return '';
+  return `<div class="tagbar" role="group" aria-label="Tags">${store.tags.map(t =>
+    `<button class="tagchip ${store.tagFilter === t.tag ? 'on' : ''}" data-tag="${esc(t.tag)}" aria-pressed="${store.tagFilter === t.tag}" dir="auto">#${esc(t.tag)} <i>${t.count}</i></button>`).join('')}</div>`;
+}
+
+const tagChips = n => n.tags.length ? `<div class="tags">${n.tags.map(t => `<button class="tagchip ${store.tagFilter === t ? 'on' : ''}" data-tag="${esc(t)}" dir="auto">#${esc(t)}</button>`).join('')}</div>` : '';
+const pinButton = (n, small) => `<button class="ib${small ? ' sm' : ''} pin${n.pinned ? ' on' : ''}" data-pin="${n.id}" aria-pressed="${n.pinned}" aria-label="${n.pinned ? 'Unpin' : 'Pin to the top'}" title="${n.pinned ? 'Unpin' : 'Pin to the top'}">${icon('pushpin')}</button>`;
+
 function drawNotes(notes, head) {
   if (!notes.length) {
-    const searching = store.query.trim() !== '';
+    const searching = store.query.trim() !== '' || !!store.tagFilter;
     const noFavs = !searching && !store.sel && store.favView;
     $('list').innerHTML = head + (searching
       ? '<div class="empty"><b>Nothing found</b>Try another word, or clear the search.</div>'
@@ -115,14 +130,16 @@ function cardHTML(n) {
         `<button class="nav next" data-slide="1" aria-label="Next picture">${icon('chev')}</button>` +
         `<span class="dots">${n.pictures.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</span>` : '') + '</div>'
     : '';
-  return `<article class="card" style="--c:${t.color}" draggable="true" data-drag-note="${n.id}">${media}
+  return `<article class="card ${n.pinned ? 'pinned' : ''}" style="--c:${t.color}" draggable="true" data-drag-note="${n.id}">${media}
     <div class="body">
       <span class="badge">${esc(labelOf(n.type_id))}</span>
       <h3 dir="auto" class="editable" data-field="title" data-id="${n.id}" title="Click to edit the title">${esc(n.title)}</h3>
       <div class="comment editable" dir="auto" data-field="comment" data-id="${n.id}" title="Click to edit the text">${n.comment}</div>
       ${snippetLine(n)}
+      ${tagChips(n)}
       <div class="acts">
         <span class="cdate" title="Created">${fmtDate(n.created)}</span>
+        ${pinButton(n)}
         ${n.link ? `<a class="ib" href="${esc(fixLink(n.link))}" target="_blank" rel="noopener" aria-label="Open link">${icon('link')}</a>` : ''}
         <button class="ib fav ${n.favorite ? 'on' : ''}" data-fav="${n.id}" aria-pressed="${!!n.favorite}" aria-label="Favorite" title="Favorite">${icon('heart')}</button>
         ${transcriptButton(n)}
@@ -150,17 +167,19 @@ function rowHTML(n) {
   const link = n.link
     ? `<a class="rlink" href="${esc(fixLink(n.link))}" target="_blank" rel="noopener" dir="ltr" title="${esc(n.link)}">${icon('link')}<span>${esc(n.link.replace(/^https?:\/\//i, ''))}</span></a>`
     : '';
-  return `<div class="row" role="button" tabindex="0" data-edit="${n.id}" draggable="true" data-drag-note="${n.id}" style="--c:${t.color}">
+  return `<div class="row ${n.pinned ? 'pinned' : ''}" role="button" tabindex="0" data-edit="${n.id}" draggable="true" data-drag-note="${n.id}" style="--c:${t.color}">
     <span class="badge">${esc(labelOf(n.type_id))}</span>
     <span class="rt">
       <span class="rtitle editable" dir="auto" data-field="title" data-id="${n.id}" title="Click to edit the title">${esc(n.title)}</span>
       ${preview ? `<span class="rprev editable" dir="auto" data-field="comment" data-id="${n.id}" title="Click to edit the text">${esc(preview)}</span>` : ''}
       ${snippetLine(n)}
+      ${tagChips(n)}
       <span class="cdate" title="Created">${fmtDate(n.created)}</span>
     </span>
     ${link}
     <span class="rpics">${thumbs}${more}</span>
     <span class="ract">
+      ${pinButton(n, true)}
       <button class="ib sm fav ${n.favorite ? 'on' : ''}" data-fav="${n.id}" aria-pressed="${!!n.favorite}" aria-label="Favorite" title="Favorite">${icon('heart')}</button>
       ${transcriptButton(n, true)}
       <button class="ib sm" data-pdf-note="${n.id}" aria-label="Download PDF" title="Download PDF">${icon('download')}</button>

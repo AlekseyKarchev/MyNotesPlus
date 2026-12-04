@@ -2,11 +2,11 @@
 /* Appointments: the list, the form, the reminder message on top of the page, the e-mail address. */
 import { $, toast } from './dom.js';
 import { Api } from './api.js';
-import { store } from './state.js';
+import { store, saveApptMode } from './state.js';
 import { render } from './render.js';
 import { confirmDelete } from './confirm.js';
 import { openAccount } from './account.js';
-import { whenText, remindText } from './appointmentsView.js';
+import { whenText, remindText, shownMonth } from './appointmentsView.js';
 
 const POLL_MS = 60000;
 let editing = null;           // id of the appointment in the form (null = a new one)
@@ -52,14 +52,14 @@ function minutesFrom(n, unit) {
   return value * (unit === 'days' ? 1440 : unit === 'hours' ? 60 : 1);
 }
 
-export function openAppointment(id) {
+export function openAppointment(id, presetDate) {
   editing = id;
   const a = id ? store.appointments.find(x => x.id === id) : null;
   $('aTitleBar').textContent = a ? 'Edit appointment' : 'New appointment';
   $('aTitle').value = a ? a.title : '';
   $('aKind').value = a ? a.kind : 'Doctor';
   const soon = new Date(Date.now() + 86400000);
-  $('aDate').value = a ? a.date : `${soon.getFullYear()}-${String(soon.getMonth() + 1).padStart(2, '0')}-${String(soon.getDate()).padStart(2, '0')}`;
+  $('aDate').value = a ? a.date : presetDate || `${soon.getFullYear()}-${String(soon.getMonth() + 1).padStart(2, '0')}-${String(soon.getDate()).padStart(2, '0')}`;
   $('aTime').value = a ? a.time : '09:00';
   $('aAddress').value = a ? a.address : '';
   $('aPhone').value = a ? a.phone : '';
@@ -140,6 +140,19 @@ export function initAppointments() {
     if (edit) return openAppointment(+edit.dataset.apptEdit);
     const del = e.target.closest('[data-appt-del]');
     if (del) return remove(+del.dataset.apptDel);
+    const mode = e.target.closest('[data-appt-mode]');
+    if (mode) { saveApptMode(mode.dataset.apptMode); return render(); }
+    const nav = e.target.closest('[data-cal-nav]');
+    if (nav) {
+      const shown = shownMonth(), step = +nav.dataset.calNav;
+      const target = step === 0 ? new Date() : new Date(shown.y, shown.m + step, 1);
+      store.apptMonth = {y: target.getFullYear(), m: target.getMonth()};
+      return render();
+    }
+    const addDay = e.target.closest('[data-cal-add]');
+    if (addDay) return openAppointment(null, addDay.dataset.calAdd);
+    const calDay = e.target.closest('[data-cal-day]');
+    if (calDay && !e.target.closest('[data-appt]')) { store.apptDay = calDay.dataset.calDay; return render(); }
     if (e.target.closest('#mailAccount')) return openAccount(false);
     if (e.target.closest('#mailSave')) return saveMail();
     if (e.target.closest('#mailTest')) return testMail();

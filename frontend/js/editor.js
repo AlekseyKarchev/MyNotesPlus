@@ -8,6 +8,7 @@ import { load } from './data.js';
 import { askConfirm, confirmDelete } from './confirm.js';
 import { openFolders } from './folders.js';
 import { openTranscript } from './transcriptDialog.js';
+import { drawTemplatePicker, applyTemplate, saveAsTemplate, deleteTemplate } from './templates.js';
 
 export function openEditor(id) {
   if (!tops().length) { toast('Create a folder first'); return openFolders(); }
@@ -17,6 +18,10 @@ export function openEditor(id) {
   $('fTitle').value = n ? n.title : '';
   $('fLink').value = n ? n.link : '';
   $('rte').innerHTML = n ? n.comment : '';
+  $('fTags').value = n ? n.tags.join(', ') : '';
+  $('fTagList').innerHTML = store.tags.map(t => `<option value="${t.tag.replace(/"/g, '')}">`).join('');
+  $('tplRow').hidden = !!n;                 // a template starts a NEW note
+  if (!n) drawTemplatePicker();
   $('bDelete').style.display = n ? 'flex' : 'none';
   chooseFolder(n ? n.type_id : null);
   drawPreviews();
@@ -140,6 +145,7 @@ async function save() {
   fd.append('type_id', store.edit.path[store.edit.path.length - 1]);
   fd.append('link', $('fLink').value.trim());
   fd.append('comment', $('rte').innerHTML);
+  fd.append('tags', $('fTags').value);
   fd.append('remove', store.edit.removed.join(','));
   store.edit.files.forEach((f, i) => fd.append('pictures', f.blob, 'photo' + i + '.jpg'));
 
@@ -158,18 +164,18 @@ async function save() {
 
 async function remove() {
   const current = store.notes.find(x => x.id === store.edit.id);
-  if (!await confirmDelete(current ? current.title : 'this note', 'The note, its pictures and its transcript will be deleted.')) return;
+  if (!await confirmDelete(current ? current.title : 'this note', 'The note goes to the Trash. You can bring it back within 30 days.')) return;
   await Api.deleteNote(store.edit.id);
   $('sheet').close();
-  toast('Deleted');
+  toast('Moved to the trash');
   load();
 }
 
 export async function removeNote(id) {
   const n = store.notes.find(x => x.id === id);
-  if (!n || !await confirmDelete(n.title, 'The note, its pictures and its transcript will be deleted.')) return;
+  if (!n || !await confirmDelete(n.title, 'The note goes to the Trash. You can bring it back within 30 days.')) return;
   await Api.deleteNote(id);
-  toast('Deleted');
+  toast('Moved to the trash');
   load();
 }
 
@@ -219,6 +225,9 @@ export function initEditor() {
   });
 
   $('fTransOpen').onclick = () => { if (store.edit.id) openTranscript(store.edit.id); else toast('Save the note first'); };
+  $('fTemplate').onchange = e => applyTemplate(e.target.value);
+  $('fTplSave').onclick = saveAsTemplate;
+  $('fTplDel').onclick = deleteTemplate;
   $('bSave').onclick = save;
   $('bDelete').onclick = remove;
 }

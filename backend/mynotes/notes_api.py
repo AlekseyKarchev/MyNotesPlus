@@ -6,6 +6,7 @@ from .http import fail
 from .link_cleaner import LinkCleaner
 from .validation import is_id, json_object
 from .note_repository import NoteRepository
+from .tag_cleaner import TagCleaner
 from .workspace_api import WorkspaceApi
 
 
@@ -23,7 +24,7 @@ class NotesApi(WorkspaceApi):
         add("/api/notes/<int:note_id>/copy", view_func=self.copy, methods=["POST"], endpoint="note_copy")
 
     def get_data(self):
-        return jsonify({"types": self.types.all(), "notes": self.notes.all()})
+        return jsonify({"types": self.types.all(), "notes": self.notes.all(), "tags": self.notes.tag_counts(), "trash_count": len(self.notes.trashed())})
 
     # ---- helpers ---------------------------------------------------------
     def _read_form(self):
@@ -56,6 +57,7 @@ class NotesApi(WorkspaceApi):
         if error:
             return error
         note_id = self.notes.add(*fields)
+        self.notes.set_tags(note_id, TagCleaner.clean(request.form.get("tags", "")))
         self._save_new_pictures(note_id)
         return jsonify({"id": note_id}), 201
 
@@ -66,19 +68,21 @@ class NotesApi(WorkspaceApi):
         if error:
             return error
         self.notes.update(note_id, *fields)
+        if "tags" in request.form:
+            self.notes.set_tags(note_id, TagCleaner.clean(request.form.get("tags", "")))
         remove = [int(x) for x in request.form.get("remove", "").split(",") if x.strip().isdigit() and is_id(int(x))]
         self.pictures.delete(self.notes.remove_pictures(note_id, remove))
         self._save_new_pictures(note_id)
         return jsonify({"ok": True})
 
     def patch(self, note_id):
-        """Change only the fields that are sent (JSON): title, type_id, link, comment, favorite."""
+        """Change only the fields that are sent (JSON): title, type_id, link, comment, favorite, pinned, tags."""
         if not self.notes.exists(note_id):
             return fail("Note not found", 404)
         body = json_object()
         if not body:
             return fail("Nothing to change")
-        if set(body) - set(NoteRepository.COLUMNS):
+        if set(body) - set(NoteRepository.COLUMNS) - {"tags"}:
             return fail("Unknown field")
         for name in ("title", "link", "comment"):
             if name in body and body[name] is not None and not isinstance(body[name], str):
@@ -102,7 +106,15 @@ class NotesApi(WorkspaceApi):
             if not isinstance(body["favorite"], bool):
                 return fail("Favorite must be true or false")
             fields["favorite"] = 1 if body["favorite"] else 0
+        if "pinned" in body:
+            if not isinstance(body["pinned"], bool):
+                return fail("Pinned must be true or false")
+            fields["pinned"] = 1 if body["pinned"] else 0
         self.notes.update_fields(note_id, fields)
+        if "tags" in body:
+            if not isinstance(body["tags"], (list, str)):
+                return fail("Tags must be a list of words")
+            self.notes.set_tags(note_id, TagCleaner.clean(body["tags"]))
         return jsonify({"ok": True, "note": self.notes.get(note_id)})
 
     def copy(self, note_id):
@@ -120,6 +132,5 @@ class NotesApi(WorkspaceApi):
     def remove(self, note_id):
         if not self.notes.exists(note_id):
             return fail("Note not found", 404)
-        self.pictures.delete(self.notes.picture_files(note_ids=[note_id]))
-        self.notes.delete(note_id)
+        self.notes.delete(note_id)                       # into the trash: pictures stay until it is emptied
         return jsonify({"ok": True})

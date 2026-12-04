@@ -109,6 +109,11 @@ flags dismissed / emailed / done), `appointment_settings(user_id, email)` = ONE 
 The page polls `/api/reminders/due` every minute and shows a bar on top. E-mail: `Mailer` (any SMTP, env `MYNOTES_SMTP_*`, off when empty),
 `ReminderWorker` thread (every minute, retry after 10 min), `manage_reminders.py send` for scheduled tasks on alwaysdata. Not built: repeats, several reminders, push when closed.
 
+## Tags, pin, templates, trash, history (docs/NOTES-FEATURES.md)
+`note_tags` (TagCleaner: lower-case, 10 x 30), `notes.pinned` (the page sorts pinned first), `templates` table (+ ready-made ones in `js/templates.js`),
+trash = `notes.deleted_at` (NoteRepository.MINE hides it, EVERY includes it; picture files stay until purge, 30 days; folder delete still hard-deletes),
+`note_versions` (snapshot BEFORE a title/link/comment change, 20 kept). Pages are flags in the store (favView / appsView / trashView). Month grid in appointmentsView.js.
+
 ## Rules the code follows (keep them)
 - The server never trusts types: ids must be whole numbers in SQLite range (validation.py `is_id`), JSON bodies must be objects,
   text fields must be text. Anything else is a 400, never a 500. Folder trees are walked with a "seen" guard (a broken tree must not hang).

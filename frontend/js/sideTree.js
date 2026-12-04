@@ -12,7 +12,7 @@ import { openFolders } from './folders.js';
 import { renameFolder, deleteFolder } from './folderActions.js';
 import { copyFolder, paste, pasteLabel } from './clipboard.js';
 import { openExport } from './export.js';
-import { selectFolder, zoomTo, showMainRoot, showFavorites, showAppointments } from './nav.js';
+import { selectFolder, zoomTo, showMainRoot, showFavorites, showAppointments, showTrash } from './nav.js';
 
 const countIn = ids => store.notes.filter(n => ids.includes(n.type_id)).length;
 
@@ -63,6 +63,7 @@ export function drawTree() {
     <button class="srow all ${onAllNotes() ? 'on' : ''}" data-sel="">${icon('grid')}<span class="sname">All notes</span><span class="n">${store.notes.length}</span></button>
     <button class="srow all ${store.favView ? 'on' : ''}" data-favs>${icon('heart')}<span class="sname">Favorites</span><span class="n">${store.notes.filter(n => n.favorite).length}</span></button>
     <button class="srow all ${store.appsView ? 'on' : ''}" data-appts>${icon('calendar')}<span class="sname">Appointments</span><span class="n">${upcomingCount()}</span></button>
+    <button class="srow all ${store.trashView ? 'on' : ''}" data-trash-page>${icon('trash')}<span class="sname">Trash</span><span class="n">${store.trashCount || ''}</span></button>
     <div class="shead" ${zoom ? '' : 'data-drop-main'}><span>Types</span>
       <span class="sbtns">
         <button class="ib sm" id="sPaste" ${pasteLabel() ? '' : 'hidden'} title="${esc(pasteLabel())}" aria-label="${esc(pasteLabel() || 'Paste')}">${icon('paste')}</button>
@@ -115,6 +116,7 @@ export function initTree() {
     }
     if (e.target.closest('[data-favs]')) return showFavorites();
     if (e.target.closest('[data-appts]')) return showAppointments();
+    if (e.target.closest('[data-trash-page]')) return showTrash();
     const sel = e.target.closest('[data-sel]');
     if (sel) {
       const id = sel.dataset.sel ? +sel.dataset.sel : null;

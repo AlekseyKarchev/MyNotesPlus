@@ -51,6 +51,10 @@ tags:
     description: Text of the video behind a YouTube / Facebook link, and the search inside it
   - name: Appointments
     description: Meetings and doctor visits with a reminder (a message in the app and an e-mail)
+  - name: Trash and history
+    description: Deleted notes (30 days in the trash) and the earlier states of a note
+  - name: Templates
+    description: Note templates a person saved
   - name: Export
   - name: Files
 
@@ -775,6 +779,106 @@ paths:
         "400": {description: No address saved yet, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
         "502": {description: The mail server did not accept it (the text says why), content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
 
+  /api/trash:
+    get:
+      tags: [Trash and history]
+      summary: Notes in the trash (notes older than 30 days are deleted for good first)
+      operationId: listTrash
+      responses:
+        "200":
+          description: Newest deleted first
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  notes: {type: array, items: {$ref: "#/components/schemas/Note"}}
+                  days: {type: integer, example: 30}
+    delete:
+      tags: [Trash and history]
+      summary: Empty the trash (notes and their picture files are deleted for good)
+      operationId: emptyTrash
+      responses:
+        "200": {description: Done}
+  /api/trash/{id}:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer}}
+    delete:
+      tags: [Trash and history]
+      summary: Delete one note of the trash for good
+      operationId: deleteForever
+      responses:
+        "200": {description: Deleted}
+        "404": {description: Not found (or not yours), content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+  /api/notes/{id}/restore:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer}}
+    post:
+      tags: [Trash and history]
+      summary: Bring a note back from the trash
+      operationId: restoreNote
+      responses:
+        "200": {description: Restored, content: {application/json: {schema: {type: object, properties: {note: {$ref: "#/components/schemas/Note"}}}}}}
+        "404": {description: Not found (or not yours), content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+        "409": {description: The folder of the note is gone, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+  /api/notes/{id}/versions:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer}}
+    get:
+      tags: [Trash and history]
+      summary: The earlier states (title, link, text) of a note, newest first. The last 20 are kept.
+      operationId: noteVersions
+      responses:
+        "200":
+          description: A state is saved each time the title, link or text changes
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  versions: {type: array, items: {$ref: "#/components/schemas/NoteVersion"}}
+        "404": {description: Not found (or not yours), content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+  /api/notes/{id}/versions/{version_id}/restore:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer}}
+      - {name: version_id, in: path, required: true, schema: {type: integer}}
+    post:
+      tags: [Trash and history]
+      summary: Put an earlier state back (the state before is kept in the history too)
+      operationId: restoreVersion
+      responses:
+        "200": {description: Restored}
+        "404": {description: Not found (or not yours), content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+  /api/templates:
+    get:
+      tags: [Templates]
+      summary: The templates of the user
+      operationId: listTemplates
+      responses:
+        "200": {description: Templates, content: {application/json: {schema: {type: object, properties: {templates: {type: array, items: {$ref: "#/components/schemas/Template"}}}}}}}
+    post:
+      tags: [Templates]
+      summary: Save a template (50 at most)
+      operationId: createTemplate
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/TemplateInput"}
+      responses:
+        "201": {description: Created, content: {application/json: {schema: {$ref: "#/components/schemas/Id"}}}}
+        "400": {description: A field is wrong, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+  /api/templates/{id}:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer}}
+    delete:
+      tags: [Templates]
+      summary: Delete a template
+      operationId: deleteTemplate
+      responses:
+        "200": {description: Deleted}
+        "404": {description: Not found (or not yours), content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+
   /api/search:
     get:
       tags: [Transcripts]
@@ -1008,6 +1112,30 @@ components:
         error: {type: string}
         text: {type: string}
         updated: {type: string, description: UTC time}
+    NoteVersion:
+      type: object
+      properties:
+        id: {type: integer}
+        title: {type: string}
+        link: {type: string}
+        comment: {type: string}
+        saved: {type: string, description: UTC time}
+    Template:
+      type: object
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        title: {type: string}
+        comment: {type: string}
+        tags: {type: array, items: {type: string}}
+    TemplateInput:
+      type: object
+      required: [name]
+      properties:
+        name: {type: string, maxLength: 60}
+        title: {type: string, maxLength: 200}
+        comment: {type: string, description: HTML, cleaned on the server}
+        tags: {type: array, items: {type: string}}
     Appointment:
       type: object
       properties:
@@ -1118,7 +1246,10 @@ components:
         comment:
           type: string
           description: Cleaned HTML (b, i, u, strong, em, br, div, p, span, font size)
-        favorite: {type: integer, enum: [0, 1], description: "1 = marked with the heart; All notes shows only these"}
+        favorite: {type: boolean, description: Marked with the heart (the Favorites page shows these)}
+        pinned: {type: boolean, description: Pinned to the top of the lists}
+        tags: {type: array, items: {type: string}, description: "Short lower-case words, 10 at most"}
+        deleted_at: {type: string, nullable: true, description: Only in the trash list}
         created: {type: string, example: "2026-12-01 14:36:00", description: UTC time}
         pictures:
           type: array
@@ -1132,6 +1263,11 @@ components:
       type: object
       required: [types, notes]
       properties:
+        tags:
+          type: array
+          description: Every tag with the number of notes that have it
+          items: {type: object, properties: {tag: {type: string}, count: {type: integer}}}
+        trash_count: {type: integer, description: How many notes are in the trash}
         types:
           type: array
           items: {$ref: "#/components/schemas/Type"}
@@ -1148,6 +1284,8 @@ components:
         link: {type: string, description: "Empty, or a web address. `example.com` becomes `https://example.com`."}
         comment: {type: string, description: HTML from the editor. It is cleaned on the server.}
         favorite: {type: boolean, description: Mark or unmark the note with the heart}
+        pinned: {type: boolean, description: Pin the note to the top or unpin it}
+        tags: {type: array, items: {type: string}, description: Replace the tags (a comma separated text also works)}
     ExportBody:
       type: object
       required: [folder_ids]

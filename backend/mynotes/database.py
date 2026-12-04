@@ -32,6 +32,8 @@ class Database:
         link    TEXT NOT NULL DEFAULT '',
         comment TEXT NOT NULL DEFAULT '',
         favorite INTEGER NOT NULL DEFAULT 0,
+        pinned  INTEGER NOT NULL DEFAULT 0,
+        deleted_at TEXT,
         created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
     CREATE TABLE IF NOT EXISTS pictures (
@@ -72,6 +74,29 @@ class Database:
         email   TEXT NOT NULL DEFAULT ''
     );
     CREATE INDEX IF NOT EXISTS idx_appointments_user ON appointments(user_id, starts_at);
+    CREATE TABLE IF NOT EXISTS note_tags (
+        note_id INTEGER NOT NULL REFERENCES notes(id) ON DELETE CASCADE,
+        tag     TEXT NOT NULL,
+        PRIMARY KEY (note_id, tag)
+    );
+    CREATE INDEX IF NOT EXISTS idx_note_tags_tag ON note_tags(tag);
+    CREATE TABLE IF NOT EXISTS note_versions (          -- the state a note had BEFORE a change (its history)
+        id      INTEGER PRIMARY KEY AUTOINCREMENT,
+        note_id INTEGER NOT NULL REFERENCES notes(id) ON DELETE CASCADE,
+        title   TEXT NOT NULL,
+        link    TEXT NOT NULL DEFAULT '',
+        comment TEXT NOT NULL DEFAULT '',
+        saved   TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
+    CREATE INDEX IF NOT EXISTS idx_note_versions_note ON note_versions(note_id);
+    CREATE TABLE IF NOT EXISTS templates (               -- the person's own note templates
+        id      INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+        name    TEXT NOT NULL,
+        title   TEXT NOT NULL DEFAULT '',
+        comment TEXT NOT NULL DEFAULT '',
+        tags    TEXT NOT NULL DEFAULT ''
+    );
     CREATE INDEX IF NOT EXISTS idx_notes_type ON notes(type_id);
     CREATE INDEX IF NOT EXISTS idx_pictures_note ON pictures(note_id);
     CREATE INDEX IF NOT EXISTS idx_pictures_file ON pictures(filename);
@@ -93,6 +118,10 @@ class Database:
         note_columns = [row["name"] for row in connection.execute("PRAGMA table_info(notes)")]
         if "favorite" not in note_columns:
             connection.execute("ALTER TABLE notes ADD COLUMN favorite INTEGER NOT NULL DEFAULT 0")
+        if "pinned" not in note_columns:
+            connection.execute("ALTER TABLE notes ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0")
+        if "deleted_at" not in note_columns:
+            connection.execute("ALTER TABLE notes ADD COLUMN deleted_at TEXT")           # set = the note is in the trash
         connection.execute("CREATE INDEX IF NOT EXISTS idx_types_user ON types(user_id)")
         connection.commit()
         self._rename_client_role(connection)

@@ -85,7 +85,56 @@ function mailBox() {
   </div>`;
 }
 
+/* ---- month grid -------------------------------------------------------- */
+const pad = n => String(n).padStart(2, '0');
+const dayKey = (y, m, d) => `${y}-${pad(m + 1)}-${pad(d)}`;
+const todayKey = () => { const t = new Date(); return dayKey(t.getFullYear(), t.getMonth(), t.getDate()); };
+
+export function shownMonth() {
+  if (!store.apptMonth) { const t = new Date(); store.apptMonth = {y: t.getFullYear(), m: t.getMonth()}; }
+  return store.apptMonth;
+}
+
+function calendarHTML() {
+  const {y, m} = shownMonth();
+  const first = new Date(y, m, 1).getDay();                       // 0 = Sunday: the week starts on Sunday
+  const days = new Date(y, m + 1, 0).getDate();
+  const byDay = {};
+  store.appointments.forEach(a => (byDay[a.date] = byDay[a.date] || []).push(a));
+  Object.values(byDay).forEach(list => list.sort((a, b) => a.time.localeCompare(b.time)));
+  const names = [0, 1, 2, 3, 4, 5, 6].map(i => new Date(2023, 0, 1 + i).toLocaleDateString([], {weekday: 'short'}));   // 2023-01-01 is a Sunday
+  const today = todayKey();
+  let cells = '';
+  for (let i = 0; i < first; i++) cells += '<div class="cal-cell blank"></div>';
+  for (let d = 1; d <= days; d++) {
+    const key = dayKey(y, m, d), list = byDay[key] || [];
+    const chips = list.slice(0, 2).map(a => `<span class="cal-chip ${a.done ? 'done' : ''}" style="--c:${kindColor(a.kind)}" data-appt="${a.id}" dir="auto" title="${esc(a.time + ' ' + a.title)}">${esc(a.time)} ${esc(a.title)}</span>`).join('');
+    cells += `<div class="cal-cell ${key === today ? 'today' : ''} ${key === store.apptDay ? 'sel' : ''}" data-cal-day="${key}" role="button" tabindex="0" aria-label="${key}, ${list.length} appointment${list.length === 1 ? '' : 's'}">
+      <span class="cal-num">${d}</span>${chips}${list.length > 2 ? `<span class="cal-more">+${list.length - 2}</span>` : ''}</div>`;
+  }
+  const title = new Date(y, m, 1).toLocaleDateString([], {month: 'long', year: 'numeric'});
+  const day = store.apptDay;
+  const dayList = day ? (byDay[day] || []) : [];
+  const dayBlock = day ? `<section class="appt-group"><h2>${esc(new Date(day + 'T12:00:00').toLocaleDateString([], {weekday: 'long', day: 'numeric', month: 'long'}))}</h2>
+      ${dayList.length ? dayList.map(cardHTML).join('') : '<p class="cal-empty">Nothing planned on this day.</p>'}
+      <button class="btn" data-cal-add="${day}">+ Add on this day</button></section>` : '<p class="cal-empty">Tap a day to see its appointments.</p>';
+  return `<div class="cal">
+      <div class="cal-head">
+        <button class="ib" data-cal-nav="-1" aria-label="Previous month">${icon('chev')}</button>
+        <b>${esc(title)}</b>
+        <button class="ib" data-cal-nav="1" aria-label="Next month">${icon('chev')}</button>
+        <button class="btn small" data-cal-nav="0">Today</button>
+      </div>
+      <div class="cal-grid"><div class="cal-names">${names.map(n => `<span>${esc(n)}</span>`).join('')}</div><div class="cal-days">${cells}</div></div>
+    </div>${dayBlock}`;
+}
+
+const modeBar = () => `<div class="apptmode" role="group" aria-label="View">
+    <button class="${store.apptMode === 'list' ? 'on' : ''}" data-appt-mode="list" aria-pressed="${store.apptMode === 'list'}">List</button>
+    <button class="${store.apptMode === 'month' ? 'on' : ''}" data-appt-mode="month" aria-pressed="${store.apptMode === 'month'}">Month</button></div>`;
+
 export function appointmentsHTML() {
+  if (store.apptMode === 'month') return mailBox() + modeBar() + calendarHTML();
   const order = ['Today', 'Tomorrow', 'This week', 'Later', 'Past'];
   const groups = Object.fromEntries(order.map(name => [name, []]));
   store.appointments.forEach(a => groups[group(a)].push(a));
@@ -93,5 +142,5 @@ export function appointmentsHTML() {
   const body = store.appointments.length
     ? order.filter(name => groups[name].length).map(name => `<section class="appt-group"><h2>${name}</h2>${groups[name].map(cardHTML).join('')}</section>`).join('')
     : '<div class="empty"><b>No appointments yet</b>Tap + to add a doctor visit or a meeting, with a reminder.</div>';
-  return mailBox() + `<div class="appts">${body}</div>`;
+  return mailBox() + modeBar() + `<div class="appts">${body}</div>`;
 }
