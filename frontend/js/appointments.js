@@ -1,3 +1,4 @@
+/* Copyright (c) 2026 Aleksey Karchev. All rights reserved. See LICENSE. */
 /* Appointments: the list, the form, the reminder message on top of the page, the e-mail address. */
 import { $, toast } from './dom.js';
 import { Api } from './api.js';

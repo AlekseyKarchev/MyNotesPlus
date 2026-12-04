@@ -1,4 +1,5 @@
 #!/bin/bash
+# Copyright (c) 2026 Aleksey Karchev. All rights reserved. See LICENSE.
 # Makes a safe copy of your notes (database + pictures) as one file:  ~/MyNotesPlus-backups/MyNotesPlus-<date>.tar.gz
 # It is safe to run while the app is running. The newest 30 copies are kept.
 #

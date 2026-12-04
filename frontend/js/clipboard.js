@@ -1,3 +1,4 @@
+/* Copyright (c) 2026 Aleksey Karchev. All rights reserved. See LICENSE. */
 /* Copy / Paste with buttons. Copy a note (card, row or big view) or a whole folder (tree), open the target
    folder and press Paste: the copy is made on the server (pictures included), the original stays where it is. */
 import { $, toast } from './dom.js';

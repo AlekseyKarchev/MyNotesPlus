@@ -1,3 +1,4 @@
+/* Copyright (c) 2026 Aleksey Karchev. All rights reserved. See LICENSE. */
 /* A modal "are you sure?" window. Resolves true on OK, false on Cancel / Esc. */
 import { $ } from './dom.js';
 

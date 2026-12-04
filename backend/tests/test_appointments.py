@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Aleksey Karchev. All rights reserved. See LICENSE.
 """Appointments: validation, time zones, reminders that are due, other users' data, the reminder e-mail. No network (a fake mailer)."""
 import datetime
 import os

@@ -1,3 +1,4 @@
+/* Copyright (c) 2026 Aleksey Karchev. All rights reserved. See LICENSE. */
 /* Starts the app and connects taps to the modules. */
 import { $ } from './dom.js';
 import { Api } from './api.js';

@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Aleksey Karchev. All rights reserved. See LICENSE.
 import smtplib
 import ssl
 from email.message import EmailMessage

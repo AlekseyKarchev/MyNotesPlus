@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Aleksey Karchev. All rights reserved. See LICENSE.
 """Accounts of MyNotesPlus from the command line (the first administrator is made here; also for a forgotten password).
 
     python manage_users.py create-admin NAME            first administrator (asks for the password)

@@ -1,4 +1,5 @@
 #!/bin/bash
+# Copyright (c) 2026 Aleksey Karchev. All rights reserved. See LICENSE.
 # Starts MyNotesPlus by itself when you log in to this Mac, and restarts it if it stops.
 #
 #   scripts/autostart.sh install        only this computer can open it (use this with Tailscale)  [default]

@@ -1,3 +1,4 @@
+/* Copyright (c) 2026 Aleksey Karchev. All rights reserved. See LICENSE. */
 /* Rename or delete a folder or sub-folder from the cards and from the left tree. */
 import { store } from './state.js';
 import { byId, descendantIds } from './selectors.js';

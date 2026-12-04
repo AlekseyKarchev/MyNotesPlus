@@ -1,3 +1,4 @@
+/* Copyright (c) 2026 Aleksey Karchev. All rights reserved. See LICENSE. */
 /* Day mode or dark mode, chosen with two buttons (sun / moon). A classic script in <head>: the theme is set before the page is drawn, no flash.
    Before the first choice the device decides (its own dark setting); after that the saved choice wins. */
 (function () {

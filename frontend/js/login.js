@@ -1,3 +1,4 @@
+/* Copyright (c) 2026 Aleksey Karchev. All rights reserved. See LICENSE. */
 /* The login page: send the password, then open the app. */
 const form = document.getElementById('form');
 const nameInput = document.getElementById('user');

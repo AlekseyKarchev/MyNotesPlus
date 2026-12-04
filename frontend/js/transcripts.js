@@ -1,3 +1,4 @@
+/* Copyright (c) 2026 Aleksey Karchev. All rights reserved. See LICENSE. */
 /* Transcripts of YouTube / Facebook links: start, follow the progress, search inside them. */
 import { Api } from './api.js';
 import { toast } from './dom.js';

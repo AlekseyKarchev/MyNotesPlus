@@ -1,3 +1,4 @@
+/* Copyright (c) 2026 Aleksey Karchev. All rights reserved. See LICENSE. */
 /* Left side, part 1: the folder tree (folder / sub-folder / sub-sub-folder).
    Click selects. Double-click makes a folder the main root of the tree, a "Main root" button brings everything back.
    Add folders on every level: "+ folder" (main) and "+ sub-folder". */

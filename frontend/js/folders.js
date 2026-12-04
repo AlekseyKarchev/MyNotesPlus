@@ -1,3 +1,4 @@
+/* Copyright (c) 2026 Aleksey Karchev. All rights reserved. See LICENSE. */
 /* The folder manager sheet: rename, add, delete folders and sub-folders. */
 import { $, icon, esc } from './dom.js';
 import { store } from './state.js';

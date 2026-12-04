@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Aleksey Karchev. All rights reserved. See LICENSE.
 """Send the reminder e-mails that are due, once, then stop. For hosts that run a task on a schedule (alwaysdata: every 5 minutes):
 
     python manage_reminders.py send

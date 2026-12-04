@@ -1,3 +1,4 @@
+/* Copyright (c) 2026 Aleksey Karchev. All rights reserved. See LICENSE. */
 /* Read-only questions about the data. Folders can be nested (folder / sub-folder / sub-sub-folder). */
 import { store, COLORS } from './state.js';
 

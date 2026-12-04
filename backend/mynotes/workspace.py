@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Aleksey Karchev. All rights reserved. See LICENSE.
 from flask import g
 
 from .appointment_repository import AppointmentRepository

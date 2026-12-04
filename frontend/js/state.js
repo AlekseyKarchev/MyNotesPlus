@@ -1,3 +1,4 @@
+/* Copyright (c) 2026 Aleksey Karchev. All rights reserved. See LICENSE. */
 /* The one place that holds what the screen shows. */
 export const COLORS = ['#378ADD', '#7F77DD', '#D4537E', '#BA7517', '#1D9E75', '#D85A30', '#639922', '#E24B4A'];
 

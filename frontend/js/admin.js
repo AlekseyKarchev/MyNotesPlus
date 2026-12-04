@@ -1,3 +1,4 @@
+/* Copyright (c) 2026 Aleksey Karchev. All rights reserved. See LICENSE. */
 /* The users page (administrators only): add people, set or reset a password, switch an account off, delete it.
    The administrator sees how many folders and notes an account holds, never the notes. */
 import { $, esc } from './dom.js';

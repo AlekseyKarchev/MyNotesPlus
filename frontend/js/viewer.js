@@ -1,3 +1,4 @@
+/* Copyright (c) 2026 Aleksey Karchev. All rights reserved. See LICENSE. */
 /* A big window for one note: all fields, a large picture gallery. Opened with the "maximize" button in rows view. */
 import { $, esc, icon, fixLink, fmtDate } from './dom.js';
 import { store } from './state.js';

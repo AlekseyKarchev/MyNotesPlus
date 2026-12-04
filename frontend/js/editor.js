@@ -1,3 +1,4 @@
+/* Copyright (c) 2026 Aleksey Karchev. All rights reserved. See LICENSE. */
 /* The note editor sheet: open, pictures, rich text, save, delete. */
 import { $, icon, esc, toast } from './dom.js';
 import { store } from './state.js';

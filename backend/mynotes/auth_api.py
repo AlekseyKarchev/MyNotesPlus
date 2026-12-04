@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Aleksey Karchev. All rights reserved. See LICENSE.
 import time
 
 from flask import g, jsonify, redirect, request, send_from_directory, session

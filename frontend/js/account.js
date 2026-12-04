@@ -1,3 +1,4 @@
+/* Copyright (c) 2026 Aleksey Karchev. All rights reserved. See LICENSE. */
 /* "Account": who is logged in, change my password, log out. With a temporary password it cannot be closed until
    the person has chosen their own. The users page (administrator) is admin.js. */
 import { $, toast } from './dom.js';

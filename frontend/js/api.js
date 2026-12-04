@@ -1,3 +1,4 @@
+/* Copyright (c) 2026 Aleksey Karchev. All rights reserved. See LICENSE. */
 /* Every call to the Python server lives here. The contract is backend/openapi.yaml. */
 import { toast } from './dom.js';
 

@@ -1,3 +1,4 @@
+/* Copyright (c) 2026 Aleksey Karchev. All rights reserved. See LICENSE. */
 /* Edit ONE field of a note right where it is shown (cards view and rows view), without opening the full editor.
    Click the title or the text. Enter saves (Ctrl/Cmd+Enter for the text). Esc cancels. Leaving the field saves too.
    It sends only that field: PATCH /api/notes/{id}. */

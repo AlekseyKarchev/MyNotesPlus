@@ -1,3 +1,4 @@
+/* Copyright (c) 2026 Aleksey Karchev. All rights reserved. See LICENSE. */
 /* Draws the header, tabs, sub-folders and the list of notes. */
 import { $, icon, esc, fixLink, fmtDate } from './dom.js';
 import { store } from './state.js';

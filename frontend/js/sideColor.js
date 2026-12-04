@@ -1,3 +1,4 @@
+/* Copyright (c) 2026 Aleksey Karchev. All rights reserved. See LICENSE. */
 /* Left side, part 2: the color of the selected folder (8 presets + custom). */
 import { $, esc } from './dom.js';
 import { store, COLORS } from './state.js';

@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Aleksey Karchev. All rights reserved. See LICENSE.
 class Duplicator:
     """Copies a note, or a whole folder (sub-folders, notes and picture files)."""
 

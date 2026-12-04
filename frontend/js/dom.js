@@ -1,3 +1,4 @@
+/* Copyright (c) 2026 Aleksey Karchev. All rights reserved. See LICENSE. */
 /* Small DOM helpers shared by every module. */
 export const $ = id => document.getElementById(id);
 export const icon = name => `<svg class="i"><use href="#i-${name}"/></svg>`;

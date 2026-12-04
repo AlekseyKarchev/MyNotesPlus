@@ -1,3 +1,4 @@
+/* Copyright (c) 2026 Aleksey Karchev. All rights reserved. See LICENSE. */
 /* Moving around the folder tree: select a folder at any depth, zoom into one, go back to the main root. */
 import { store } from './state.js';
 import { pathOf, descendantIds } from './selectors.js';

@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Aleksey Karchev. All rights reserved. See LICENSE.
 """Transcripts and their search. Run from the backend folder:  python -m unittest discover -s tests -t . -v
 A fake Transcriber is used, so no network and no Whisper are needed."""
 import os

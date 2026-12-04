@@ -186,3 +186,7 @@ left part 1 = folder tree (`sideTree.js`: counts, expand/collapse, "+ folder" fo
 - The computer must be on and running `python app.py` for the phone to reach it.
 - To use it outside your home Wi-Fi, host it on a small server or use a private VPN such as Tailscale.
 
+
+---
+
+© 2026 Aleksey Karchev. All rights reserved, see [LICENSE](LICENSE).

@@ -1,3 +1,4 @@
+/* Copyright (c) 2026 Aleksey Karchev. All rights reserved. See LICENSE. */
 /* Drag and drop (mouse): drag a folder in the left tree onto another folder to move it there (with everything inside),
    drag a note card or row onto a folder to move the note. A folder can also be dropped on "Types" (or "Main root")
    to become a main folder. */

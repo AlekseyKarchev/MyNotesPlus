@@ -1,4 +1,5 @@
 #!/bin/bash
+# Copyright (c) 2026 Aleksey Karchev. All rights reserved. See LICENSE.
 # Packs the program for a hosting (alwaysdata). Your notes (data/) and your computer's .venv are NOT included.
 #   scripts/make-deploy-zip.sh      ->  dist/MyNotesPlus-deploy.tar.gz
 set -euo pipefail

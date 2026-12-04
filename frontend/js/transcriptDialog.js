@@ -1,3 +1,4 @@
+/* Copyright (c) 2026 Aleksey Karchev. All rights reserved. See LICENSE. */
 /* The transcript in a window of its own: read it (links are clickable, searched words are marked), correct it, copy it. */
 import { confirmDelete } from './confirm.js';
 import { $, esc, toast } from './dom.js';

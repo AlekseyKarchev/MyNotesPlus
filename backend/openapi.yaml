@@ -2,6 +2,12 @@ openapi: 3.0.3
 info:
   title: MyNotesPlus API
   version: 1.0.0
+  contact:
+    name: Aleksey Karchev
+    url: https://github.com/AlekseyKarchev/MyNotesPlus
+  license:
+    name: All rights reserved, Aleksey Karchev
+    url: https://github.com/AlekseyKarchev/MyNotesPlus/blob/main/LICENSE
   description: |
     JSON API behind the MyNotesPlus notes app (one user, data stays local).
 

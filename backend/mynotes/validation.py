@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Aleksey Karchev. All rights reserved. See LICENSE.
 """Small helpers that check what a client sent, so a strange request gets a clear 400 and never a 500."""
 from flask import request
 

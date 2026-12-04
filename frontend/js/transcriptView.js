@@ -1,3 +1,4 @@
+/* Copyright (c) 2026 Aleksey Karchev. All rights reserved. See LICENSE. */
 /* Pure helpers that turn a transcript state into HTML. No server calls here. */
 import { esc, icon } from './dom.js';
 import { store } from './state.js';

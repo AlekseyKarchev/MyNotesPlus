@@ -1,3 +1,4 @@
+/* Copyright (c) 2026 Aleksey Karchev. All rights reserved. See LICENSE. */
 /* Export to PDF: pick folders, pick how the files are made, download one PDF or a zip.
    The server makes the files (POST /api/export, GET /api/notes/{id}/pdf); folders in the zip mirror yours and
    every name starts with its number, so the order is kept. */

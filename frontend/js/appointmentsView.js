@@ -1,3 +1,4 @@
+/* Copyright (c) 2026 Aleksey Karchev. All rights reserved. See LICENSE. */
 /* What the Appointments page looks like (only builds HTML; appointments.js reacts to taps). */
 import { icon, esc } from './dom.js';
 import { store } from './state.js';

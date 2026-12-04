@@ -1,3 +1,4 @@
+/* Copyright (c) 2026 Aleksey Karchev. All rights reserved. See LICENSE. */
 /* the users page (administrators only) */
 body.admin{padding-bottom:40px}
 .atop{display:flex;align-items:center;gap:12px;max-width:760px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 16px 8px}

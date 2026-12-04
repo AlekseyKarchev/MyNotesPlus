@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Aleksey Karchev. All rights reserved. See LICENSE.
 """Entry point for hosting on the internet (alwaysdata: site type "Python WSGI", application path = this file).
 
 The settings below are what a public site needs; you do not have to type them anywhere else.

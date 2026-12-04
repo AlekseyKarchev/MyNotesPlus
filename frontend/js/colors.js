@@ -1,3 +1,4 @@
+/* Copyright (c) 2026 Aleksey Karchev. All rights reserved. See LICENSE. */
 /* The color picker sheet: 8 presets and a custom color. */
 import { $ } from './dom.js';
 import { COLORS } from './state.js';

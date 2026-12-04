@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Aleksey Karchev. All rights reserved. See LICENSE.
 class WorkspaceApi:
     """Base of the APIs that work on the notes of the logged-in user: self.types / self.notes ... are THEIR copies."""
 
