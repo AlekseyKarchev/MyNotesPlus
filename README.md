@@ -3,6 +3,37 @@
 Personal notes with folders, sub-folders, colors, pictures, links and formatted comments.
 Works on Android, iPhone and computer. Data stays on your computer.
 
+## Features
+
+**Notes**
+- Title, folder, link, several pictures (shrunk in the browser, checked on the server) and a rich comment (bold, italic, underline, size)
+- Every note shows the date it was created (set by the server, cannot be edited)
+- Edit a title or text right on the card; open a note in a big view with a gallery; copy a note or drag it to another folder
+- Favorites: tap the heart on a note; the **Favorites** page shows only those notes
+- Search by title and comment, and by words said or written in a linked video
+
+**Folders**
+- Folders and sub-folders up to 3 levels, one color per main folder, unique names on a level
+- **All notes** shows the list of main folders; an open folder shows its sub-folders as cards above its notes
+- Rename and delete a folder from its card or from the left tree; copy / paste and drag and drop to move or copy folders
+- One button closes all open folders in the left tree
+
+**Video transcripts (YouTube and Facebook links)**
+- Subtitles or speech recognition (Whisper) turn the video into text; the page title, description with links and top comments are added
+- Text drawn on the picture of the video (prices, links, captions) is read with OCR and added too
+- The text can be written or corrected by hand, opened in its own window, copied, and searched
+
+**Look and use**
+- Phone-first layout with index tabs, and a desktop layout with a folder tree; cards or rows view; full screen mode
+- Light, dark or automatic theme, chosen with one button
+- Hebrew, Russian and English text (right-to-left aware); can be added to the phone home screen
+- Every delete asks "Are you sure you want to delete ...?" (Yes / No); nothing is removed from the database before Yes
+
+**Accounts and export**
+- Login with private data per user; an administrator page to add, reset, switch off and delete accounts
+- Export a note, a folder or everything to PDF (a zip for several files)
+- Swagger / OpenAPI contract of every API (`backend/openapi.yaml`)
+
 ## Project layout
 
     backend/    Python + Flask API (and serves the frontend files)
@@ -101,7 +132,8 @@ Latin, Cyrillic, Hebrew). Emoji and Chinese/Japanese characters are not in that 
 | types_api.py / notes_api.py | TypesApi / NotesApi | the API routes |
 | site_routes.py | SiteRoutes | frontend files, uploads, openapi.yaml |
 | transcript_repository.py | TranscriptRepository | transcripts and the full-text search (SQLite FTS5) |
-| transcriber.py | Transcriber | link -> text: YouTube subtitles, or sound + Whisper |
+| transcriber.py | Transcriber | link -> text: YouTube subtitles, or sound + Whisper, plus the text on the picture |
+| screen_reader.py | ScreenReader | reads the text drawn on video frames (OCR, rapidocr) |
 | transcript_worker.py | TranscriptWorker | background queue, one job at a time |
 | transcripts_api.py | TranscriptsApi | /api/notes/{id}/transcript, /api/transcripts, /api/search |
 | video_link.py | VideoLink | only YouTube and Facebook addresses are allowed |
@@ -110,7 +142,7 @@ Latin, Cyrillic, Hebrew). Emoji and Chinese/Japanese characters are not in that 
 ## Frontend code map (frontend/js)
 
 main.js (start, taps), state.js (what is on screen), api.js (server calls), render.js (drawing),
-editor.js (note sheet), inline.js (edit one field on a card or row), viewer.js (big view of one note), folders.js (folder manager), colors.js, confirm.js (OK / Cancel window),
+editor.js (note sheet), inline.js (edit one field on a card or row), viewer.js (big view of one note), folders.js (folder manager), folderActions.js (rename / delete a folder), colors.js, confirm.js (Yes / No windows), theme.js (light / dark / auto), transcriptDialog.js (transcript window),
 selectors.js, nav.js (select / zoom into a folder), dnd.js (drag and drop), clipboard.js (copy / paste), export.js (PDF export window), dom.js.
 
 Desktop layout (window 720px and wider): one framed window with separate parts that scroll on their own:
