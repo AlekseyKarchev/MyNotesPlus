@@ -63,11 +63,11 @@ ssh ACCOUNT@ssh-ACCOUNT.alwaysdata.net
 ```bash
 tar -xzf MyNotesPlus-deploy.tar.gz
 cd mynotesplus
-python -m venv .venv
+python3.12 -m venv .venv
 .venv/bin/python -m pip install -r backend/requirements.txt
 ```
 
-(Используйте именно `python`, а не `python3`: так написано в документации alwaysdata.)
+**Важно: версия Python окружения должна совпадать с версией сайта в панели (шаг 7).** Команда `python` на сервере может быть новее (например, 3.14), а сайт по умолчанию запускается на 3.12: тогда будет «Bad Gateway» и в журнале `No module named 'flask'`. Поэтому выше стоит `python3.12`. Если вы выберете в панели другую версию, создайте окружение этой же версией (`python3.NN -m venv .venv`). Проверка: `.venv/bin/python --version`.
 
 **Получилось, если** установка закончилась без слов `ERROR`. Предупреждения вроде `notice` можно игнорировать.
 Если ошибка про `uharfbuzz`: откройте `backend/requirements.txt`, удалите строку `uharfbuzz>=0.40` и повторите последнюю команду. Тогда всё будет работать, кроме правильного порядка букв в ивритских PDF.
@@ -258,6 +258,7 @@ cd ~/mynotesplus/backend
 |---|---|
 | Ошибка 500 сразу после создания сайта, в журнале `There is no administrator yet` | Нет администратора: выполните шаг 6, затем Restart |
 | В журнале `ModuleNotFoundError` | Неверный путь к виртуальному окружению (шаг 7) или пакеты не установлены (шаг 4) |
+| «Bad Gateway: Upstream closed connection unexpectedly», в журнале `No module named 'flask'` | Версия Python окружения не совпадает с версией сайта. Пересоздайте: `cd ~/mynotesplus && rm -rf .venv && python3.12 -m venv .venv && .venv/bin/python -m pip install -r backend/requirements.txt`, потом Restart |
 | Страница «не найдено» или чужая заглушка | Адрес не добавлен в поле Addresses сайта; добавьте и нажмите Restart |
 | «Too many wrong tries» | Подождите 5 минут (или попробуйте с другой сети) |
 | Пользователь не может войти, пишет «switched off» | Администратор отключил аккаунт: «Users» → «Switch on» |

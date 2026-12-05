@@ -6,3 +6,6 @@ __pycache__/
 data/
 dist/
 *.skill
+
+# personal notes about my server (not published)
+docs/SERVER-OPERATIONS.md
