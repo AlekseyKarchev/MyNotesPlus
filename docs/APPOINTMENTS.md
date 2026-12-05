@@ -51,9 +51,9 @@ it waits 10 minutes and tries again; nothing is lost and no e-mail is sent twice
 The site sleeps when nobody uses it, so a background thread is not enough. Put the `MYNOTES_SMTP_*` variables in the site's environment and add a
 **scheduled task** (Advanced -> Scheduled tasks), every 5 minutes:
 
-    python ~/mynotesplus/backend/manage_reminders.py send
+    /home/ACCOUNT/mynotesplus/.venv/bin/python /home/ACCOUNT/mynotesplus/backend/manage_reminders.py send --hosted
 
-(use the path where you put the program). It sends what is due and ends.
+(`--hosted` = the data folder `~/mynotesplus-data` of the hosting; `ACCOUNT` is your alwaysdata account). It sends what is due and ends.
 
 ## What is not built
 Repeating appointments, several reminders for one appointment, e-mail to other people, push messages when the app is closed

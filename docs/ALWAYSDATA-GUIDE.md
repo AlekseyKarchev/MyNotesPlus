@@ -2,7 +2,10 @@
 
 Что вы получите: приложение работает на бесплатном сервере **круглосуточно**, открывается с телефона и с компьютера по адресу `https://ВАШЕ-ИМЯ.alwaysdata.net`, защищено **входом по имени и паролю**: есть администратор (вы) и клиент, и у каждого свои заметки. Ничего не нужно устанавливать на ваш компьютер (кроме обычного терминала, он уже есть).
 
-Время: около 30 минут. Карта не нужна.
+Время: около 30–40 минут. Карта не нужна.
+
+**Что в программе уже есть и работает на сервере:** заметки с картинками, папки, теги, закрепление, шаблоны, корзина (30 дней), история изменений, избранное, встречи с календарём, письма-напоминания (после шага 6а), PDF-экспорт, светлая и тёмная тема, иврит, русский, английский.
+**Что на бесплатном сервере не работает:** расшифровка видео (Whisper и чтение текста с кадров): не хватает памяти, эти функции там выключены. Субтитры YouTube работают.
 
 ## Прочитайте сначала
 
@@ -20,7 +23,7 @@
 В Терминале:
 
 ```bash
-cd ~/cxDev/mine/MyNotesPlus
+cd ~/cxDev/mine/MyNotesPlus/MyNotesPlus
 scripts/make-deploy-zip.sh
 ```
 
@@ -38,7 +41,7 @@ scripts/make-deploy-zip.sh
 В Терминале на Mac (одна команда, попросит пароль аккаунта alwaysdata):
 
 ```bash
-cd ~/cxDev/mine/MyNotesPlus
+cd ~/cxDev/mine/MyNotesPlus/MyNotesPlus
 scp dist/MyNotesPlus-deploy.tar.gz ACCOUNT@ssh-ACCOUNT.alwaysdata.net:
 ```
 
@@ -74,7 +77,7 @@ python -m venv .venv
 Если вы хотите сохранить уже созданные заметки, сначала на Mac сделайте копию:
 
 ```bash
-cd ~/cxDev/mine/MyNotesPlus
+cd ~/cxDev/mine/MyNotesPlus/MyNotesPlus
 scripts/backup.sh
 ```
 
@@ -116,6 +119,32 @@ cd ~/mynotesplus/backend
 **Получилось, если** вы видите `Account created: …`. Проверить: `../.venv/bin/python manage_users.py list --hosted`.
 
 Выйти из SSH: команда `exit`.
+
+## Шаг 6а. Настроить письма-напоминания (по желанию)
+
+Сообщение о встрече в самом приложении работает и без этого шага. Письма нужны, если вы хотите получать напоминание на почту.
+
+1. **Отправитель.** Нужен бесплатный SMTP-сервис. Проверенный вариант: **Brevo** (https://www.brevo.com, 300 писем в день бесплатно). Зарегистрируйтесь, подтвердите адрес отправителя (Senders) и создайте SMTP-ключ (SMTP & API → SMTP). Подробности и другие сервисы: `docs/APPOINTMENTS.md`. Регистрацию и ключ делаете вы.
+2. **Файл настроек на сервере.** В папке `~/mynotesplus-data/` создайте текстовый файл с именем `mail.env` (по SSH, например командой `nano ~/mynotesplus-data/mail.env`) с шестью строками. Значения замените своими; ключ вставляйте только сюда и никому его не отправляйте:
+
+```
+MYNOTES_SMTP_HOST=smtp-relay.brevo.com
+MYNOTES_SMTP_PORT=587
+MYNOTES_SMTP_SECURITY=starttls
+MYNOTES_SMTP_USER=ЛОГИН_ИЗ_BREVO
+MYNOTES_SMTP_FROM=ПОДТВЕРЖДЁННЫЙ_АДРЕС_ОТПРАВИТЕЛЯ
+MYNOTES_SMTP_PASSWORD=SMTP_КЛЮЧ_ЦЕЛИКОМ
+```
+
+3. **Задача по расписанию.** Сайт «засыпает», поэтому письма отправляет задача, которая запускается сама. В панели alwaysdata: **Advanced → Scheduled tasks → Add a scheduled task**. Расписание: каждые 5 минут. Команда (подставьте `ACCOUNT`):
+
+```
+/home/ACCOUNT/mynotesplus/.venv/bin/python /home/ACCOUNT/mynotesplus/backend/manage_reminders.py send --hosted
+```
+
+4. **Адрес получателя** каждый человек вписывает сам: в приложении «Account» → «E-mail for appointment reminders» → Save → **Send test**.
+
+**Получилось, если** «Send test» пишет «Test e-mail sent», а письмо приходит (проверьте «Спам»). Если пишет «not set up» или ошибку, смотрите раздел «Если письма не приходят» в `docs/APPOINTMENTS.md`.
 
 ## Шаг 7. Создать сайт в панели alwaysdata
 
@@ -178,7 +207,7 @@ cd ~/mynotesplus/backend
 На Mac:
 
 ```bash
-cd ~/cxDev/mine/MyNotesPlus
+cd ~/cxDev/mine/MyNotesPlus/MyNotesPlus
 scripts/make-deploy-zip.sh
 scp dist/MyNotesPlus-deploy.tar.gz ACCOUNT@ssh-ACCOUNT.alwaysdata.net:
 ```
@@ -194,7 +223,15 @@ tar -xzf MyNotesPlus-deploy.tar.gz
 
 ## Резервные копии
 
-Заметки лежат на бесплатном хостинге, который может изменить условия. Раз в неделю скачивайте копию себе на Mac одной командой (с вашего Mac):
+**Автоматически на сервере.** В панели: **Advanced → Scheduled tasks**, раз в сутки:
+
+```
+MYNOTES_DATA_DIR=/home/ACCOUNT/mynotesplus-data /home/ACCOUNT/mynotesplus/scripts/backup.sh /home/ACCOUNT/backups
+```
+
+Скрипт хранит последние 30 копий (база и картинки). Файл настроек почты и `secret.key` в копию не входят: они остаются на сервере. Если вы потеряете аккаунт на хостинге, настройки почты придётся создать заново, а входы пользователей перестанут действовать (им нужно будет войти снова).
+
+**Копия к себе на Mac.** Заметки лежат на бесплатном хостинге, который может изменить условия. Раз в неделю скачивайте копию себе на Mac одной командой (с вашего Mac):
 
 ```bash
 ssh ACCOUNT@ssh-ACCOUNT.alwaysdata.net 'MYNOTES_DATA_DIR=~/mynotesplus-data ~/mynotesplus/scripts/backup.sh ~/backups' && mkdir -p ~/MyNotesPlus-backups && scp 'ACCOUNT@ssh-ACCOUNT.alwaysdata.net:backups/*' ~/MyNotesPlus-backups/
@@ -225,6 +262,7 @@ cd ~/mynotesplus/backend
 | «Too many wrong tries» | Подождите 5 минут (или попробуйте с другой сети) |
 | Пользователь не может войти, пишет «switched off» | Администратор отключил аккаунт: «Users» → «Switch on» |
 | После часа простоя долго открывается | Это просыпание сайта; можно поставить Idle time 0 |
+| Письма не приходят | Раздел «Если письма не приходят» в `docs/APPOINTMENTS.md`; задача из шага 6а должна быть создана с флагом `--hosted` |
 | Экспорт PDF падает | Мало памяти: экспортируйте меньше папок или режимом «один PDF на заметку» |
 | Заметка пропала после перезапуска | Диск не сохраняется (маловероятно): напишите мне, срочно сделайте резервную копию |
 | Ничего не помогает | Пришлите мне последние 30 строк журнала: `tail -n 30 ~/admin/logs/uwsgi/*.log` |
