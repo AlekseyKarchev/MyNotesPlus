@@ -36,7 +36,7 @@ info:
 
     Every error has the same shape: `{"error": "text that can be shown to the user"}`.
 servers:
-  - url: http://localhost:5001
+  - url: https://localhost:5443
     description: This computer
 security:
   - cookieAuth: []

@@ -21,6 +21,7 @@ from .picture_store import PictureStore
 from .reminder_worker import ReminderWorker
 from .secret_key import load_secret_key
 from .site_routes import SiteRoutes
+from .tls_certificate import TlsCertificate
 from .templates_api import TemplatesApi
 from .transcriber import Transcriber
 from .transcript_worker import TranscriptWorker
@@ -142,11 +143,19 @@ class NotesApp:
 
     def run(self):
         port, host = self.config.PORT, self.config.HOST
+        lan = self.local_address()
+        ssl_context, scheme = None, "http"
+        if self.config.LOCAL_TLS:
+            ssl_context = TlsCertificate(self.config.TLS_DIR).ensure(["127.0.0.1", lan])
+            scheme = "https"
+            self.web.config["SESSION_COOKIE_SECURE"] = True            # the login cookie is only sent over https
         print("\nMyNotesPlus is running.")
-        print(f"  On this computer:  http://localhost:{port}")
+        print(f"  On this computer:  {scheme}://localhost:{port}")
         if host in ("127.0.0.1", "localhost"):
             print("  Only this computer can open it (HOST=127.0.0.1). Use Tailscale Serve to reach it from your phone.")
         else:
-            print(f"  On your phone:     http://{self.local_address()}:{port}   (same Wi-Fi)")
-        print(f"  API contract:      http://localhost:{port}/api/openapi.yaml\n")
-        self.web.run(host=host, port=port)
+            print(f"  On your phone:     {scheme}://{lan}:{port}   (same Wi-Fi)")
+        if ssl_context:
+            print("  The browser warns about the certificate until you trust it: see docs/HTTPS.md")
+        print(f"  API contract:      {scheme}://localhost:{port}/api/openapi.yaml\n")
+        self.web.run(host=host, port=port, ssl_context=ssl_context)

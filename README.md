@@ -87,18 +87,19 @@ Step by step: **[docs/SETUP-GUIDE.md](docs/SETUP-GUIDE.md)** (Russian): start by
 
 The terminal prints two addresses:
 
-- `http://localhost:5001` for this computer
-- `http://192.168.x.x:5001` for your phone (same Wi-Fi)
+- `https://localhost:5443` for this computer
+- `https://192.168.x.x:5443` for your phone (same Wi-Fi)
 
-Settings (environment variables): `PORT` (default 5001), `HOST` (`0.0.0.0` = also from the phone on the same Wi-Fi, default; `127.0.0.1` = only this computer),
+Settings (environment variables): `PORT` (default 5443), `HOST` (`0.0.0.0` = also from the phone on the same Wi-Fi, default; `127.0.0.1` = only this computer),
 `MYNOTES_DATA_DIR` (where `notes.db` and `uploads/` live).
-The default port is 5001 (port 5000 is used by AirPlay on macOS). To use another one:
+The app speaks **https** (a self-signed certificate is made in `data/tls/`; the browser warns until you trust it, see [docs/HTTPS.md](docs/HTTPS.md)). `MYNOTES_LOCAL_TLS=0` gives plain http.
+The default port is 5443 (port 5000 is used by AirPlay on macOS). To use another one:
 `PORT=8080 python app.py`.
 
 ## API docs (Swagger)
 
 The contract is `backend/openapi.yaml`. While the server runs it is at
-`http://localhost:5001/api/openapi.yaml`. To see it as a Swagger page, paste the file into
+`https://localhost:5443/api/openapi.yaml`. To see it as a Swagger page, paste the file into
 https://editor.swagger.io (online) or open it in the OpenAPI plugin of PyCharm.
 
 ## Appointments and reminder e-mails

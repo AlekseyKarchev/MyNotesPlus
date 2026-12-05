@@ -18,7 +18,7 @@ The folder `assets/MyNotesPlus/` inside this skill is the very first single-file
 ## Stack and layout
 - Backend `backend/` (Flask, SQLite, one small class per file in `backend/mynotes/`, API contract `backend/openapi.yaml`), frontend `frontend/` (one page, ES modules, no build step, no CDN, CSP blocks inline scripts),
   data in `data/` (notes.db, uploads/, mail.env: never in git).
-- Run: `cd backend && ../.venv/bin/python app.py` (port 5001). Use `.venv/bin/python -m pip` (the pip script has a stale path). Tests: `cd backend && ../.venv/bin/python -m unittest discover -s tests -t .`
+- Run: `cd backend && ../.venv/bin/python app.py` (https, port 5443; the certificate is self-signed, `curl -k`). Use `.venv/bin/python -m pip` (the pip script has a stale path). Tests: `cd backend && ../.venv/bin/python -m unittest discover -s tests -t .`
 
 ## What exists (keep working)
 Accounts (admin / user, private data per user, login, /admin page); notes (title, folder, link, several pictures, rich comment, created date, favorite heart, pin, tags, history of 20 versions, trash 30 days, templates);
@@ -33,6 +33,7 @@ PDF export; dark / day theme with two buttons; Hebrew, Russian, English (`dir="a
 - Every delete asks "Are you sure you want to delete <name>?" with Yes / No (`confirmDelete`).
 - Keep `backend/openapi.yaml`, the three READMEs and `CLAUDE.md` in step with every change. New files carry the header `Copyright (c) 2026 Aleksey Karchev. All rights reserved. See LICENSE.`
 - Secrets never go to git, chat or logs: `data/`, `mail.env` (SMTP password), cookies files. Do not read or print them; tell the user to edit them (the user's settings may deny access to `data/mail.env`: do not work around it).
+- The app speaks https itself (self-signed, port 5443). Throw-away test copies use `MYNOTES_LOCAL_TLS=0`; the real one is checked with `curl -k`; in the browser tool the certificate warning must be accepted first.
 - E-mail: Brevo SMTP is what works from the user's machine (Gmail drops the login there). The recipient address lives in the user's Account (`users.email`), the sender in `data/mail.env`.
 
 ## Git (the user's instruction: always)
@@ -42,7 +43,7 @@ PDF export; dark / day theme with two buttons; Hebrew, Russian, English (`dir="a
 
 ## Testing (every time)
 1. `unittest` (above). Add tests for new backend behavior in `backend/tests/` (fake mailer / transcriber, no network).
-2. Browser: start a throw-away copy on another port with a temp data folder (`MYNOTES_DATA_DIR=$(mktemp -d) PORT=5071 HOST=127.0.0.1 python app.py`), drive it with the browser tool at 390x844 and 1200x760, no console errors. Kill it, restart the real app on 5001.
+2. Browser: start a throw-away copy on another port with a temp data folder (`MYNOTES_DATA_DIR=$(mktemp -d) PORT=5071 HOST=127.0.0.1 MYNOTES_LOCAL_TLS=0 python app.py`), drive it with the browser tool at 390x844 and 1200x760, no console errors. Kill it, restart the real app on 5001.
 3. Never test against the real `data/notes.db` except for reading; never leave test data behind.
 
 ## Working with this user

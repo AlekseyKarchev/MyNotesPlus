@@ -166,5 +166,25 @@ class NoteFeatureTests(unittest.TestCase):
         self.assertEqual(len(anna.get("/api/trash").get_json()["notes"]), 1)
 
 
+class TlsCertificateTests(unittest.TestCase):
+    def test_certificate_is_made_once_and_again_when_the_address_changes(self):
+        import subprocess
+        from mynotes.tls_certificate import TlsCertificate
+        with tempfile.TemporaryDirectory() as folder:
+            tls = TlsCertificate(os.path.join(folder, "tls"))
+            cert, key = tls.ensure(["192.168.1.50"])
+            first = os.stat(cert).st_mtime_ns
+            self.assertEqual(oct(os.stat(key).st_mode & 0o777), "0o600")
+            self.assertEqual(tls.ensure(["192.168.1.50"]), (cert, key))
+            self.assertEqual(os.stat(cert).st_mtime_ns, first)                                  # same addresses: not made again
+            text = subprocess.run(["openssl", "x509", "-in", cert, "-noout", "-text"], capture_output=True, text=True).stdout
+            self.assertIn("IP Address:192.168.1.50", text)
+            self.assertIn("IP Address:127.0.0.1", text)
+            self.assertIn("DNS:localhost", text)
+            tls.ensure(["192.168.1.77"])                                                         # the Wi-Fi address changed
+            text = subprocess.run(["openssl", "x509", "-in", cert, "-noout", "-text"], capture_output=True, text=True).stdout
+            self.assertIn("IP Address:192.168.1.77", text)
+
+
 if __name__ == "__main__":
     unittest.main()

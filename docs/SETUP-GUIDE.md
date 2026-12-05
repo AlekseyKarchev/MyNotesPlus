@@ -38,20 +38,20 @@
    ../.venv/bin/python app.py
    ```
 2. В терминале появится текст «MyNotesPlus is running».
-3. Откройте в браузере на Mac: **http://localhost:5001**
+3. Откройте в браузере на Mac: **https://localhost:5443** (браузер предупредит о сертификате: см. docs/HTTPS.md)
 
 **Получилось, если** вы видите приложение со списком папок слева.
 Остановить: в окне терминала нажмите `Ctrl+C`.
 
 > Если порт занят, запустите так: `PORT=5002 ../.venv/bin/python app.py` и открывайте `http://localhost:5002`.
-> Порт 5000 занят системой (AirPlay), поэтому приложение использует 5001.
+> Порт 5000 занят системой (AirPlay), поэтому приложение использует 5443 и https.
 
 ---
 
 ## Часть 2. Открыть с телефона дома (по Wi-Fi)
 
 1. Запустите приложение, как в части 1.
-2. В терминале найдите строку `On your phone:` с адресом вида `http://192.168.1.236:5001`.
+2. В терминале найдите строку `On your phone:` с адресом вида `https://192.168.1.236:5443`.
 3. Телефон должен быть в **той же Wi-Fi сети**, что и Mac. Откройте этот адрес в браузере телефона (Safari или Chrome).
 
 **Получилось, если** на телефоне открылось то же приложение.
@@ -110,7 +110,7 @@ HTTPS нужен, чтобы приложение нормально стави�
    ```
 3. Скрипт включит автозапуск в режиме **«только этот компьютер»** (это безопасный режим для Tailscale) и сам проверит, что приложение отвечает.
 
-**Получилось, если** последняя строка: `Check: http://localhost:5001 answers HTTP 200`.
+**Получилось, если** последняя строка: `Check: https://localhost:5443 answers HTTP 200`.
 
 Полезные команды:
 
@@ -130,13 +130,13 @@ tail -f ~/Library/Logs/MyNotesPlus.log   # журнал, если что-то н
 В терминале на Mac:
 
 ```bash
-tailscale serve --bg 5001
+tailscale serve --bg https+insecure://localhost:5443
 ```
 
 Если ответ «command not found», используйте полный путь:
 
 ```bash
-/Applications/Tailscale.app/Contents/MacOS/Tailscale serve --bg 5001
+/Applications/Tailscale.app/Contents/MacOS/Tailscale serve --bg https+insecure://localhost:5443
 ```
 
 (Если команда пожалуется на синтаксис, это зависит от версии Tailscale: посмотрите подсказку командой `tailscale serve --help`.)
@@ -228,7 +228,7 @@ scripts/autostart.sh install
 | Что видите | Что проверить |
 |---|---|
 | Страница недоступна с телефона | 1) Mac включён и не спит. 2) На телефоне включён Tailscale. 3) `scripts/autostart.sh status` показывает `HTTP 200`. 4) `tailscale serve status` показывает ваш адрес |
-| На Mac `localhost:5001` не открывается | `tail -n 30 ~/Library/Logs/MyNotesPlus.log`. Часто порт занят: `lsof -i :5001` |
+| На Mac `localhost:5443` не открывается | `tail -n 30 ~/Library/Logs/MyNotesPlus.log`. Часто порт занят: `lsof -i :5001` |
 | Телефон по Wi-Fi-адресу не открывает (часть 2) | Отключите VPN на Mac; проверьте, что оба устройства в одной сети |
 | `tailscale: command not found` | Используйте полный путь из шага 5.1 |
 | «HTTPS не включён» при `tailscale serve` | Часть 3.4: включите MagicDNS и HTTPS Certificates |
@@ -244,7 +244,7 @@ scripts/autostart.sh install lan    # то же, но ещё и по домаш�
 scripts/autostart.sh status         # работает ли
 scripts/autostart.sh remove         # выключить
 scripts/backup.sh                   # резервная копия
-tailscale serve --bg 5001           # раздать приложение вашим устройствам (один раз)
+tailscale serve --bg https+insecure://localhost:5443           # раздать приложение вашим устройствам (один раз)
 tailscale serve status              # узнать адрес
 ```
 

@@ -60,6 +60,7 @@ Keep `backend/openapi.yaml` in sync when an API changes.
 - Folder names are unique on the same level (root, or inside one folder), case ignored
 
 ## Run
+The app speaks https by itself (self-signed certificate in data/tls, made by `TlsCertificate` with the `openssl` program; `MYNOTES_LOCAL_TLS=0` = plain http, what the tests and throw-away copies use). Default port 5443. See docs/HTTPS.md.
     cd backend
     pip install -r requirements.txt
     python app.py        # prints localhost + Wi-Fi address for the phone
@@ -87,7 +88,7 @@ Keep `backend/openapi.yaml` in sync when an API changes.
 - NOT built (ask first): sharing folders between users, e-mail password reset, two-factor login, an activity log, self sign-up.
 
 ## Running it every day on the Mac (docs/SETUP-GUIDE.md)  <- an older plan, NOT chosen. The user asked to remove "all changes", then answered "not needed for now": keep scripts/autostart.sh and docs/SETUP-GUIDE.md, delete nothing unless asked again
-- Plan: the app runs on the user's Mac (scripts/autostart.sh, launchd, `caffeinate -i`), reached from the phone through Tailscale Serve (`tailscale serve --bg 5001`).
+- Plan: the app runs on the user's Mac (scripts/autostart.sh, launchd, `caffeinate -i`), reached from the phone through Tailscale Serve (`tailscale serve --bg https+insecure://localhost:5443`).
   `HOST=127.0.0.1` makes it local-only (no password exists, so never expose it to the internet before a login is added). scripts/backup.sh = safe backup (sqlite backup API + pictures).
 - A VPN on the computer can take over the default route: the "On your phone" address must be the Wi-Fi card (en0), not the VPN one (handled in `NotesApp.local_address`).
 - The user does not want to install extra software (Tailscale etc.) on the computer where the app is developed; hosting on a free public server was chosen instead.

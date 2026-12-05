@@ -15,6 +15,7 @@ Used from Android and iPhone browsers (home-screen install) and from a computer.
 - **Appointments:** doctors, meetings ...: any type, date, time, address, phone, comments; reminder N minutes / hours / days before; message in the app; e-mail to ONE address (the user's Account), sent through a free SMTP service (Brevo); list and month calendar.
 - **Accounts:** admin / user, private data per user, temporary passwords, /admin page. Hosting plan: free alwaysdata (docs/ALWAYSDATA-GUIDE.md).
 - **PDF export** of a note, a folder or everything.
+- **HTTPS at home:** the app serves https itself on port 5443 with a self-signed certificate (data/tls, made with openssl); the browser warns until the certificate is trusted (docs/HTTPS.md). `MYNOTES_LOCAL_TLS=0` gives plain http (tests, throw-away copies).
 - **Docs:** README in English, Russian and Hebrew; the feature list is in them. Copyright of Aleksey Karchev in LICENSE, file headers and the page footer.
 
 ## User preferences

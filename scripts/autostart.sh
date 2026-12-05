@@ -11,7 +11,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 LABEL="${LABEL:-com.mynotesplus}"
-PORT="${PORT:-5001}"
+PORT="${PORT:-5443}"
 PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
 LOG="${LOG:-$HOME/Library/Logs/MyNotesPlus.log}"
 DATA_ENV=""
@@ -66,7 +66,7 @@ case "$ACTION" in
     launchctl bootstrap "gui/$(id -u)" "$PLIST"
     sleep 3
     echo "Autostart is ON ($MODE mode, port $PORT). Log: $LOG"
-    curl -s -m 5 -o /dev/null -w "Check: http://localhost:$PORT answers HTTP %{http_code}\n" "http://localhost:$PORT/" || echo "It did not answer yet. Look at the log: $LOG" ;;
+    curl -sk -m 5 -o /dev/null -w "Check: https://localhost:$PORT answers HTTP %{http_code}\n" "https://localhost:$PORT/" || echo "It did not answer yet. Look at the log: $LOG" ;;
   status)
     if launchctl print "gui/$(id -u)/$LABEL" >/dev/null 2>&1; then
       echo "Autostart: ON ($LABEL)"
@@ -74,7 +74,7 @@ case "$ACTION" in
     else
       echo "Autostart: OFF"
     fi
-    curl -s -m 5 -o /dev/null -w "http://localhost:$PORT answers HTTP %{http_code}\n" "http://localhost:$PORT/" || echo "http://localhost:$PORT does not answer" ;;
+    curl -sk -m 5 -o /dev/null -w "https://localhost:$PORT answers HTTP %{http_code}\n" "https://localhost:$PORT/" || echo "https://localhost:$PORT does not answer" ;;
   remove)
     launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true
     rm -f "$PLIST"
